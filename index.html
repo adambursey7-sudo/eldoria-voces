@@ -127,6 +127,21 @@
   p { margin: 0 0 1rem; }
   .pista { color: var(--niebla); font-size: .95rem; }
 
+  /* Lo que cuentan de ti */
+  .de-ti { padding: 1.5rem 0 1.75rem; border-top: 1px solid var(--mar); }
+  .de-ti h2 { font: 500 1.4rem/1.2 var(--titulo); color: var(--oro); margin: 0 0 .4rem; }
+  .historia { background: var(--hondo); border: 1px solid var(--mar); border-left: 3px solid var(--turquesa); border-radius: 0 .6rem .6rem 0; padding: 1rem 1.1rem; margin: 1rem 0 0; }
+  .historia h3 { font: 500 1.15rem/1.25 var(--titulo); margin: .2rem 0 .5rem; }
+  .historia .quien { color: var(--niebla); font-size: .92rem; margin: 0 0 .3rem; }
+  .historia .quien b { color: var(--turquesa); }
+  .texto-historia { font: 400 1.08rem/1.6 var(--libro); white-space: pre-wrap; }
+  .historia audio { width: 100%; margin: .3rem 0 .6rem; }
+  .respuestas { list-style: none; margin: .8rem 0 .8rem; padding: 0 0 0 .9rem; border-left: 2px solid var(--bronce); }
+  .respuestas li { margin: 0 0 .7rem; }
+  .respuestas p { margin: 0 0 .3rem; white-space: pre-wrap; }
+  .mi-version { margin-top: .8rem; }
+  input.pin { font: 700 1.6rem/1 var(--titulo); letter-spacing: .5em; max-width: 9rem; text-align: center; }
+
   /* Elegir de quién va la anécdota */
   .porque { background: var(--hondo); border: 1px solid var(--mar); border-radius: .6rem; padding: 1rem 1.1rem; margin: 0 0 1.25rem; }
   .porque p { margin: 0 0 .6rem; }
@@ -219,8 +234,13 @@
 const API = "https://script.google.com/macros/s/AKfycbzmFwvKib2WiY-MzJzhhV0KmepTf4NlhtM7UkR_Rm_CEgWeLwcbfqlWNic6HDFtCM8t_A/exec";
 
 const params = new URLSearchParams(location.search);
-const CODIGO = params.get("c") || "";
 const DEMO = params.has("demo");
+const CLAVE_INVITADO = params.get("invitado") || "";
+const GUARDA_INV = "eldoria-voces-invitado-" + CLAVE_INVITADO;
+let CODIGO = params.get("c") || (CLAVE_INVITADO ? (localStorage.getItem(GUARDA_INV) || "") : "");
+const guardaPin = () => "eldoria-voces-pin-" + CODIGO;
+let PIN = "";
+try { PIN = localStorage.getItem(guardaPin()) || ""; } catch {}
 const app = document.getElementById("app");
 const cabecera = document.getElementById("cabecera");
 
@@ -238,12 +258,28 @@ const PERSONAJES = [
 const CON_VIDEO = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "miguelito", "wong"]);
 
 /* ---------- Conexión con Google ---------- */
-const demoEstado = { ok: true, sobre: {}, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false };
+const DEMO_INV = params.get("demo") === "invitado";
+const demoEstado = DEMO_INV
+  ? { ok: true, invitado: true, sobre: {}, nombre: "Lucía", heroe: "", permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false }
+  : { ok: true, sobre: {}, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false,
+      historias: [
+        { id: "d1", de: "Rull", sobre: "Pinkward", titulo: "El karaoke de Maspalomas", texto: "Pinkward cogió el micro sin que nadie se lo pidiera y no lo soltó en toda la noche. Cuando el camarero apagó la música, siguió cantando a capela.", audio: false, segundos: 0, fecha: "8/12", respuestas: [] },
+        { id: "d2", de: "Lucía (invitado)", sobre: "Todo el grupo", titulo: "La casa de la abuela", texto: "Aquella noche se encendió sola la radio del salón y todos jurasteis que no habíais sido.", audio: false, segundos: 0, fecha: "9/12", respuestas: [{ id: "d3", de: "Kael", texto: "Fue Mixtape, lo sé.", audio: false, segundos: 0, fecha: "9/12" }] },
+      ] };
 
 async function pedirEstado() {
   if (DEMO) return { ...demoEstado };
-  const r = await fetch(API + "?codigo=" + encodeURIComponent(CODIGO));
+  const r = await fetch(API + "?codigo=" + encodeURIComponent(CODIGO) + (PIN ? "&pin=" + encodeURIComponent(PIN) : ""));
   return r.json();
+}
+
+async function pedirAudio(id) {
+  if (DEMO) throw new Error("En la demostración no hay audios.");
+  const r = await fetch(API + "?codigo=" + encodeURIComponent(CODIGO) + "&pin=" + encodeURIComponent(PIN) + "&audio=" + encodeURIComponent(id));
+  const res = await r.json();
+  if (!res.ok) throw new Error(res.error || "No se ha podido cargar la grabación.");
+  const bytes = Uint8Array.from(atob(res.audio), c => c.charCodeAt(0));
+  return URL.createObjectURL(new Blob([bytes], { type: res.mime }));
 }
 
 async function enviar(datos) {
@@ -254,10 +290,15 @@ async function enviar(datos) {
     if (datos.tipo === "anecdota") { demoEstado.anecdotas++; demoEstado.sobre = { ...(demoEstado.sobre || {}), [datos.sobre]: ((demoEstado.sobre || {})[datos.sobre] || 0) + 1 }; }
     if (datos.tipo === "frase") demoEstado.frases++;
     if (datos.tipo === "correo") demoEstado.correo = !!datos.correo;
+    if (datos.tipo === "respuesta") {
+      const h = demoEstado.historias.find(x => x.id === datos.responde);
+      h.respuestas = [...h.respuestas, { id: "r" + Date.now(), de: "Tú", texto: datos.texto, audio: !!datos.audio, segundos: datos.segundos || 0, fecha: "hoy" }];
+    }
+    if (datos.tipo === "invitado") return { ...demoEstado, nombre: datos.nombre, codigo: "demo" };
     return { ...demoEstado };
   }
   // Cuerpo como texto plano: así el navegador no hace la consulta previa que Google no acepta
-  const r = await fetch(API, { method: "POST", body: JSON.stringify({ c: CODIGO, ...datos }) });
+  const r = await fetch(API, { method: "POST", body: JSON.stringify({ c: CODIGO, pin: PIN, ...datos }) });
   const res = await r.json();
   if (!res.ok) throw new Error(res.error || "No se ha podido guardar.");
   return res;
@@ -463,16 +504,18 @@ let falta = null, secMuestra = null;
 function hecho() { return [estado.permiso, estado.muestras > 0, estado.anecdotas > 0, estado.frases > 0]; }
 
 function refrescar() {
+  if (secMuestra) secMuestra.setAttribute("aria-disabled", estado.permiso ? "false" : "true");
+  if (!falta) return;
   const h = hecho();
   marcas.forEach((m, i) => m.classList.toggle("hecho", h[i]));
   if (secMuestra) secMuestra.setAttribute("aria-disabled", estado.permiso ? "false" : "true");
   const pendientes = [];
   if (!estado.permiso) pendientes.push("el permiso");
   if (estado.permiso && !estado.muestras) pendientes.push("la lectura en voz alta");
-  if (!estado.anecdotas) pendientes.push("las anécdotas");
+  if (!estado.anecdotas) pendientes.push("las historias");
   if (!estado.frases) pendientes.push("tus frases típicas");
   if (!pendientes.length) {
-    falta.textContent = "¡Lo tienes todo hecho! Si te acuerdas de más anécdotas o frases, mándalas cuando quieras.";
+    falta.textContent = "¡Lo tienes todo hecho! Si te acuerdas de más historias o frases, mándalas cuando quieras.";
     falta.className = "falta todo";
   } else {
     const lista = pendientes.length > 1 ? pendientes.slice(0, -1).join(", ") + " y " + pendientes.at(-1) : pendientes[0];
@@ -492,8 +535,10 @@ function bloqueCabecera(slug) {
     el("div", {}, el("img", { class: "sello", src: "media/logo.png", alt: "Eldoria" })),
     el("div", { class: "bienvenida" },
       el("p", { class: "saludo", text: "Hola, " + estado.nombre + "." }),
-      el("h1", { text: estado.heroe }),
-      el("p", { class: "intro", text: "Adam está haciendo las cinemáticas de Eldoria y quiere que " + estado.heroe + " hable con tu voz y cuente cosas tuyas de verdad." })
+      el("h1", { text: estado.invitado ? "Invitado de Eldoria" : estado.heroe }),
+      el("p", { class: "intro", text: estado.invitado
+        ? "Adam está haciendo Eldoria, un juego en el que sus amigos son los héroes. Si los conoces, tus historias con ellos pueden acabar dentro."
+        : "Adam está haciendo las cinemáticas de Eldoria y quiere que " + estado.heroe + " hable con tu voz y cuente cosas tuyas de verdad." })
     )
   ));
 }
@@ -597,14 +642,16 @@ function paso(n, titulo) {
   return s;
 }
 
-function pasoPermiso() {
-  const s = paso(1, "Tu permiso");
+function pasoPermiso(n = 1, titulo = "Tu permiso") {
+  const s = paso(n, titulo);
   const casilla = el("input", { type: "checkbox", id: "acepta" });
   casilla.checked = estado.permiso;
   const nota = el("p", { class: "aviso" });
   const guardar = el("button", { class: "boton", type: "button", text: "Guardar permiso" });
   s.append(
-    el("p", { text: "Con tu voz, ElevenLabs puede crear una voz parecida a la tuya para que " + estado.heroe + " hable en las cinemáticas, el videojuego y los vídeos de Eldoria." }),
+    el("p", { text: estado.invitado
+      ? "Esto es opcional. Si quieres, con tu voz ElevenLabs puede crear una voz parecida a la tuya para algún personaje de Eldoria. Si no, deja la casilla sin marcar: tus historias valen igual."
+      : "Con tu voz, ElevenLabs puede crear una voz parecida a la tuya para que " + estado.heroe + " hable en las cinemáticas, el videojuego y los vídeos de Eldoria." }),
     el("p", { class: "pista", text: "Solo se usa para Eldoria. No se vende ni se usa para nada más. Puedes quitar el permiso cuando quieras desde esta misma página, y Adam borra la voz clonada." }),
     el("label", { class: "casilla", for: "acepta" }, casilla, el("span", { text: "Acepto que se clone mi voz para los personajes de Eldoria." })),
     guardar, nota
@@ -616,7 +663,7 @@ function pasoPermiso() {
     aviso(nota, "Guardando…");
     try {
       estado = await enviar({ tipo: "permiso", acepta: casilla.checked });
-      aviso(nota, estado.permiso ? "Permiso guardado. Ya puedes grabar la lectura." : "Guardado: tu voz no se clonará. Puedes mandar anécdotas y frases igualmente.", "ok");
+      aviso(nota, estado.permiso ? "Permiso guardado. Ya puedes grabar la lectura." : "Guardado: tu voz no se clonará. Tus historias se guardan igual.", "ok");
       marcar(); refrescar();
     } catch (e) { aviso(nota, e.message, "mal"); }
     guardar.disabled = false;
@@ -624,8 +671,8 @@ function pasoPermiso() {
   return s;
 }
 
-function pasoMuestra() {
-  const s = paso(2, "Lee en voz alta");
+function pasoMuestra(n = 2) {
+  const s = paso(n, "Lee en voz alta");
   const grab = crearGrabadora({ maxSeg: 240 });
   const nota = el("p", { class: "aviso" });
   const mandar = el("button", { class: "boton", type: "button", text: "Enviar lectura" });
@@ -695,7 +742,7 @@ function pasoLista(n, titulo, tipo, cfg) {
     const texto = inTexto.value.trim();
     if (!texto && !grab.blob) { aviso(nota, "Escríbela o grábala antes de enviarla.", "mal"); return; }
     if (grab.grabando) { aviso(nota, "Primero para la grabación.", "mal"); return; }
-    if (cfg.selector && !cfg.selector.valor()) { aviso(nota, "Toca arriba la cara de quien va la anécdota.", "mal"); cfg.selector.nodo.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (cfg.selector && !cfg.selector.valor()) { aviso(nota, "Toca arriba la cara de quien va la historia.", "mal"); cfg.selector.nodo.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     mandar.disabled = true;
     aviso(nota, "Enviando… no cierres la página.");
     try {
@@ -792,19 +839,179 @@ function crearSelector() {
 }
 
 function explicaAnecdotas() {
+  const invitado = estado.invitado;
   return el("div", { class: "porque" },
-    el("p", { text: "Aquí está lo importante. En Eldoria cada uno de vosotros podrá ser el protagonista, y la historia de cada héroe va a ser distinta. Para que esas historias suenen a vosotros y no a un guion cualquiera, Adam quiere construirlas con cosas que os han pasado de verdad." }),
-    el("p", { text: "Por eso te pedimos anécdotas de todos, no solo tuyas: lo que hizo Rull aquella noche, la que lió Mixtape, cómo es Kura cuando pierde… Cada anécdota puede acabar convertida en una escena, en una frase de un personaje o en una broma interna dentro del juego." }),
-    el("p", { text: "Cuéntalas como si estuvieras en una cena con el grupo. Expláyate:" }),
+    el("p", { text: invitado
+      ? "En Eldoria cada uno de los amigos de Adam es un héroe, y cada héroe tendrá su propia historia. Queremos que esas historias salgan de cosas que pasaron de verdad, y tú estabas allí."
+      : "Aquí está lo importante. En Eldoria cada uno de vosotros podrá ser el protagonista, y la historia de cada héroe va a ser distinta. Para que suenen a vosotros y no a un guion cualquiera, Adam quiere construirlas con cosas que os han pasado de verdad." }),
+    el("p", { text: "Vale todo lo que recuerdes con ellos: anécdotas, historias largas, momentos especiales, situaciones paranormales que nadie supo explicar, o lo que te venga a la cabeza de algún hito que vivisteis juntos. Lo que hizo Rull aquella noche, la que lió Mixtape, cómo es Kura cuando pierde…" }),
+    el("p", { text: "Cada historia puede acabar convertida en una escena, en una frase de un personaje o en un guiño dentro del juego. Cuéntala como si estuvieras en una cena con el grupo, y expláyate:" }),
     el("ul", {},
       el("li", { text: "Dónde y cuándo fue, y quién estaba." }),
       el("li", { text: "Qué pasó paso a paso, sin miedo a alargarte." }),
       el("li", { text: "Lo que dijo cada uno, con sus palabras de verdad." }),
-      el("li", { text: "Cómo acabó y por qué todavía os reís." })),
-    el("p", { class: "pista", style: "margin:.6rem 0 0", text: "Si escribir te da pereza, grábala con tu voz: hasta 5 minutos por anécdota. Nada saldrá en el juego sin que Adam lo hable antes con el que aparece." }));
+      el("li", { text: "Cómo acabó y por qué todavía os acordáis." })),
+    el("p", { class: "pista", style: "margin:.6rem 0 0", text: "Si escribir te da pereza, grábala con tu voz: hasta 5 minutos por historia. Ojo: el protagonista podrá leerla o escucharla y dar su versión, y verá quién la contó. Nada saldrá en el juego sin que Adam lo hable antes con él." }));
+}
+
+/* ---------- Lo que cuentan de ti ---------- */
+function bloqueDeTi() {
+  const caja = el("section", { class: "de-ti", id: "de-ti" });
+  const pintarCaja = () => {
+    caja.textContent = "";
+    const lista = estado.historias || [];
+    caja.append(el("h2", { text: "Lo que cuentan de ti" }));
+    if (!lista.length) {
+      caja.append(el("p", { class: "pista", text: "Todavía nadie ha contado nada de ti. Cuando alguien lo haga, aparecerá aquí y podrás dar tu versión." }));
+      return;
+    }
+    caja.append(el("p", { class: "pista", text: "Esto es lo que otros han contado de ti o de todo el grupo. Si no fue así, o te falta un detalle, da tu versión: también puede acabar en el juego." }));
+    for (const h of lista) caja.append(tarjetaHistoria(h, pintarCaja));
+  };
+  pintarCaja();
+  return caja;
+}
+
+function botonEscuchar(id, segundos) {
+  const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  const b = el("button", { class: "boton suave escuchar", type: "button", text: "Escuchar" + (segundos ? " (" + fmt(segundos) + ")" : "") });
+  const nota = el("p", { class: "aviso" });
+  const caja = el("div", {}, b, nota);
+  b.addEventListener("click", async () => {
+    b.disabled = true; aviso(nota, "Cargando la grabación…");
+    try {
+      const url = await pedirAudio(id);
+      const audio = el("audio", { controls: "", src: url });
+      b.replaceWith(audio); aviso(nota, "");
+      audio.play().catch(() => {});
+    } catch (e) { aviso(nota, e.message, "mal"); b.disabled = false; }
+  });
+  return caja;
+}
+
+function tarjetaHistoria(h, repintar) {
+  const t = el("article", { class: "historia" });
+  const quien = el("p", { class: "quien" }, el("b", { text: h.de }), " contó" + (h.sobre === "Todo el grupo" ? " (de todo el grupo)" : "") + (h.fecha ? ", el " + h.fecha : ""));
+  t.append(quien);
+  if (h.titulo) t.append(el("h3", { text: h.titulo }));
+  if (h.texto) t.append(el("p", { class: "texto-historia", text: h.texto }));
+  if (h.audio) t.append(botonEscuchar(h.id, h.segundos));
+  if (h.respuestas && h.respuestas.length) {
+    const ul = el("ul", { class: "respuestas" });
+    for (const r of h.respuestas) {
+      const li = el("li", {}, el("p", { class: "quien" }, el("b", { text: r.de === "Tú" ? "Tu versión" : "Versión de " + r.de }), r.fecha ? ", el " + r.fecha : ""));
+      if (r.texto) li.append(el("p", { text: r.texto }));
+      if (r.audio) li.append(botonEscuchar(r.id, r.segundos));
+      ul.append(li);
+    }
+    t.append(ul);
+  }
+  const abrir = el("button", { class: "boton", type: "button", text: "Dar mi versión" });
+  const form = el("div", { class: "mi-version" });
+  form.hidden = true;
+  const idX = "v-" + h.id;
+  const area = el("textarea", { id: idX, maxlength: "4000", placeholder: "Cómo fue de verdad, o lo que falta…" });
+  const grab = crearGrabadora({ maxSeg: 300 });
+  const mandar = el("button", { class: "boton", type: "button", text: "Enviar mi versión" });
+  const nota = el("p", { class: "aviso" });
+  form.append(el("label", { class: "campo", for: idX, text: "Escríbela (si quieres)" }), area,
+    el("p", { class: "pista", style: "margin:1rem 0 0", text: "O cuéntala con tu voz:" }), grab.nodo, mandar, nota);
+  abrir.addEventListener("click", () => { form.hidden = false; abrir.hidden = true; area.focus(); });
+  mandar.addEventListener("click", async () => {
+    const texto = area.value.trim();
+    if (!texto && !grab.blob) { aviso(nota, "Escríbela o grábala antes de enviarla.", "mal"); return; }
+    if (grab.grabando) { aviso(nota, "Primero para la grabación.", "mal"); return; }
+    mandar.disabled = true; aviso(nota, "Enviando… no cierres la página.");
+    try {
+      const datos = { tipo: "respuesta", responde: h.id, texto };
+      if (grab.blob) Object.assign(datos, { audio: await aBase64(grab.blob), mime: grab.mime, segundos: grab.segundos });
+      estado = await enviar(datos);
+      repintar();
+    } catch (e) { aviso(nota, e.message, "mal"); mandar.disabled = false; }
+  });
+  t.append(abrir, form);
+  return t;
+}
+
+/* ---------- Pantallas de entrada ---------- */
+function pantallaBase(titulo, ...hijos) {
+  app.textContent = "";
+  const caja = el("div", { class: "pantalla" },
+    el("img", { src: "media/logo.png", alt: "Eldoria", style: "width:9rem;display:block;margin:0 0 1.5rem" }),
+    el("h2", { class: "titulo-paso", text: titulo }), ...hijos);
+  app.append(caja);
+  return caja;
+}
+
+function pantallaPin(nombre, error) {
+  return new Promise(listo => {
+    const campo = el("input", { type: "password", id: "pin", inputmode: "numeric", pattern: "[0-9]*", maxlength: "4", autocomplete: "off", class: "pin" });
+    const nota = el("p", { class: "aviso" + (error ? " mal" : ""), text: error || "" });
+    const entrar = el("button", { class: "boton", type: "button", text: "Entrar" });
+    pantallaBase((nombre ? "Hola, " + nombre : "Tu PIN"),
+      el("p", { text: "Escribe el PIN de 4 cifras que te mandó Adam por WhatsApp. Este móvil lo recordará." }),
+      el("label", { class: "campo", for: "pin", text: "PIN" }), campo, entrar, nota);
+    const ir = () => {
+      const v = campo.value.trim();
+      if (!/^\d{4}$/.test(v)) { aviso(nota, "Son 4 cifras.", "mal"); return; }
+      listo(v);
+    };
+    entrar.addEventListener("click", ir);
+    campo.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
+    campo.focus();
+  });
+}
+
+function pantallaInvitado() {
+  return new Promise(listo => {
+    const campo = el("input", { type: "text", id: "nombre", maxlength: "40", autocomplete: "name", placeholder: "Nombre y apellido" });
+    const nota = el("p", { class: "aviso" });
+    const entrar = el("button", { class: "boton", type: "button", text: "Empezar" });
+    pantallaBase("Cuéntanos tus historias",
+      el("p", { text: "Adam está haciendo Eldoria, un juego en el que sus amigos son los héroes: Rull, Kael, Mixtape, Pinkward y los demás. Si has vivido algo con ellos, aquí puedes contarlo, por escrito o con tu voz." }),
+      el("p", { class: "pista", text: "Escribe tu nombre para que sepamos quién lo cuenta. Este móvil te recordará si vuelves a entrar." }),
+      el("label", { class: "campo", for: "nombre", text: "¿Cómo te llamas?" }), campo, entrar, nota);
+    const ir = async () => {
+      const nombre = campo.value.trim();
+      if (nombre.length < 2) { aviso(nota, "Escribe tu nombre.", "mal"); return; }
+      entrar.disabled = true; aviso(nota, "Entrando…");
+      try {
+        const res = DEMO ? await enviar({ tipo: "invitado", nombre }) : await (await fetch(API, { method: "POST", body: JSON.stringify({ tipo: "invitado", clave: CLAVE_INVITADO, nombre }) })).json();
+        if (!res.ok) throw new Error(res.error || "No se ha podido entrar.");
+        listo(res);
+      } catch (e) { aviso(nota, e.message, "mal"); entrar.disabled = false; }
+    };
+    entrar.addEventListener("click", ir);
+    campo.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
+    campo.focus();
+  });
+}
+
+function pasoHistorias(n) {
+  return pasoLista(n, "Historias de todos", "anecdota", {
+    cabeza: explicaAnecdotas(), selector: crearSelector(),
+    etiquetaTitulo: "Ponle un nombre corto", ejemploTitulo: "La noche del autobús",
+    ejemploTexto: "Qué pasó, quién estaba y cómo acabó…", boton: "Enviar historia",
+    contador: "anecdotas", gracias: "Historia guardada y check puesto. ¿Vamos con otro personaje?",
+  });
+}
+
+function pintarInvitado() {
+  bloqueCabecera("");
+  app.textContent = "";
+  secMuestra = pasoMuestra(3);
+  app.append(
+    pasoHistorias(1),
+    pasoPermiso(2, "¿Usamos también tu voz? (opcional)"),
+    secMuestra,
+    el("p", { class: "cierre", text: "Puedes cerrar la página cuando quieras: lo enviado ya está guardado. ¡Gracias por contarlo!" })
+  );
+  refrescar();
+  return "";
 }
 
 function pintar() {
+  if (estado.invitado) return pintarInvitado();
   const slug = HEROES[estado.heroe] || "";
   bloqueCabecera(slug);
   app.textContent = "";
@@ -814,19 +1021,16 @@ function pintar() {
   secMuestra = pasoMuestra();
   const pres = bloquePresentacion(slug);
   if (pres) app.append(pres);
-  app.append(
+  app.append(...[
     bloqueGuia(),
     falta,
     marea,
     bloqueRecordar(),
+    (estado.historias || []).length ? bloqueDeTi() : null,
     pasoPermiso(),
     secMuestra,
-    pasoLista(3, "Anécdotas de todos", "anecdota", {
-      cabeza: explicaAnecdotas(), selector: crearSelector(),
-      etiquetaTitulo: "Ponle un nombre corto", ejemploTitulo: "La noche del autobús",
-      ejemploTexto: "Qué pasó, quién estaba y cómo acabó…", boton: "Enviar anécdota",
-      contador: "anecdotas", gracias: "Anécdota guardada y check puesto. ¿Vamos con otro personaje?",
-    }),
+    pasoHistorias(3),
+    (estado.historias || []).length ? null : bloqueDeTi(),
     pasoLista(4, "Tus frases típicas", "frase", {
       explica: "Lo que siempre dices: una muletilla, un saludo, cómo te quejas o cómo celebras algo. Si la grabas, dila como la dices de verdad.",
       etiquetaTitulo: "¿Cuándo la dices?", ejemploTitulo: "Cuando ganamos un partido",
@@ -834,7 +1038,7 @@ function pintar() {
       contador: "frases", gracias: "Frase guardada. Manda todas las que quieras.",
     }),
     el("p", { class: "cierre", text: "Puedes cerrar la página cuando quieras: lo enviado ya está guardado. Para cambiar o borrar algo, díselo a Adam." })
-  );
+  ].filter(Boolean));
   refrescar();
   return slug;
 }
@@ -847,11 +1051,26 @@ function pantallaError(texto) {
 }
 
 (async () => {
-  if (!DEMO && !CODIGO) return pantallaError("Falta tu código en el enlace. Usa el enlace que te mandó Adam, entero.");
   if (!DEMO && API.startsWith("PEGAR")) return pantallaError("La página todavía no está conectada. Avisa a Adam.");
+  if (CLAVE_INVITADO && !CODIGO && !DEMO || DEMO_INV && !sessionStorage.getItem("demo-inv")) {
+    const res = await pantallaInvitado();
+    if (DEMO) { sessionStorage.setItem("demo-inv", "1"); demoEstado.nombre = res.nombre; }
+    else { CODIGO = res.codigo; try { localStorage.setItem(GUARDA_INV, CODIGO); } catch {} }
+  }
+  if (!DEMO && !CODIGO) return pantallaError("Falta tu código en el enlace. Usa el enlace que te mandó Adam, entero.");
   try {
     estado = await pedirEstado();
-    if (!estado.ok) return pantallaError("Este enlace no es válido. Pídele a Adam el tuyo.");
+    while (!estado.ok && estado.pin) {
+      if (PIN) { PIN = ""; try { localStorage.removeItem(guardaPin()); } catch {} }
+      PIN = await pantallaPin(estado.nombre, estado.error);
+      pantallaBase("Comprobando…");
+      estado = await pedirEstado();
+      if (estado.ok) { try { localStorage.setItem(guardaPin(), PIN); } catch {} }
+    }
+    if (!estado.ok) {
+      if (CLAVE_INVITADO && !params.get("c")) { try { localStorage.removeItem(GUARDA_INV); } catch {} }
+      return pantallaError(estado.error || "Este enlace no es válido. Pídele a Adam el tuyo.");
+    }
   } catch {
     return pantallaError("No hay conexión. Comprueba internet y vuelve a abrir el enlace.");
   }
