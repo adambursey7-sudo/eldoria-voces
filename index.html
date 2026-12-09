@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1B22">
+<title>Eldoria · Tu voz</title>
+<link rel="icon" href="media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya:ital@0;1&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --fondo: #0B1B22;
+    --hondo: #10262F;
+    --mar: #1C4650;
+    --turquesa: #5FB3A8;
+    --bronce: #B98B4E;
+    --oro: #F4C34F;
+    --texto: #ECE7DB;
+    --niebla: #A3B5B4;
+    --error: #F2907E;
+    --titulo: "Cinzel", "Trajan Pro", Georgia, serif;
+    --libro: "Alegreya", Georgia, serif;
+    --sans: "Alegreya Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--fondo); color: var(--texto);
+    font: 400 1.0625rem/1.55 var(--sans);
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--oro); outline-offset: 3px; }
+
+  /* ---------- Apertura a pantalla completa ---------- */
+  .telon {
+    position: fixed; inset: 0; z-index: 20;
+    background: #050D11;
+    display: grid; place-items: center;
+    transition: opacity .6s;
+  }
+  .telon.fuera { opacity: 0; pointer-events: none; }
+  .telon video { width: 100%; height: 100%; object-fit: contain; }
+  @media (orientation: portrait) { .telon.vertical video { object-fit: cover; } }
+  .telon .mandos {
+    position: absolute; left: 0; right: 0; bottom: max(1.5rem, env(safe-area-inset-bottom));
+    display: flex; justify-content: center; gap: .75rem; padding: 0 1rem;
+  }
+  .telon .saltar {
+    position: absolute; top: max(1rem, env(safe-area-inset-top)); right: 1rem;
+    background: rgba(5,13,17,.55); color: var(--texto); border: 1px solid rgba(236,231,219,.35);
+    border-radius: 2rem; padding: .5rem 1rem; font: 500 .95rem var(--sans); cursor: pointer;
+  }
+
+  /* ---------- Cabecera con el barco ---------- */
+  .cabecera { position: relative; min-height: 78vh; display: flex; flex-direction: column; overflow: hidden; }
+  .cabecera video.mar {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    opacity: .55;
+  }
+  .cabecera::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(11,27,34,.35) 0%, rgba(11,27,34,.15) 35%, rgba(11,27,34,.85) 75%, var(--fondo) 100%);
+  }
+  .cabecera > div { position: relative; z-index: 1; }
+  .sello { display: block; width: 7.5rem; margin: 1.5rem auto 0; filter: drop-shadow(0 6px 18px rgba(0,0,0,.6)); }
+  .bienvenida { margin-top: auto; padding: 0 1.25rem 2rem; max-width: 34rem; margin-left: auto; margin-right: auto; width: 100%; }
+  .saludo { color: var(--niebla); margin: 0 0 .15rem; font-size: 1.1rem; }
+  h1 {
+    font: 700 clamp(2.6rem, 13vw, 4rem)/1 var(--titulo);
+    margin: 0 0 .9rem; letter-spacing: .02em;
+    background: linear-gradient(180deg, #FBE3A6 0%, var(--oro) 45%, var(--bronce) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 2px 10px rgba(0,0,0,.6));
+  }
+  .intro { margin: 0; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+
+  main { max-width: 34rem; margin: 0 auto; padding: 0 1.25rem 4rem; }
+
+  /* Tarjeta de la presentación del héroe */
+  .presentacion {
+    position: relative; display: block; width: 100%; aspect-ratio: 16 / 10;
+    border: 1px solid var(--bronce); border-radius: .9rem; overflow: hidden;
+    background: var(--hondo) center / cover no-repeat; cursor: pointer; padding: 0;
+    margin: 0 0 1.75rem; color: var(--texto); text-align: left;
+  }
+  .presentacion::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5,13,17,.85)); }
+  .presentacion .pie { position: absolute; left: 1rem; right: 1rem; bottom: .9rem; z-index: 1; display: flex; align-items: center; gap: .75rem; }
+  .presentacion .play {
+    flex: none; width: 3rem; height: 3rem; border-radius: 50%;
+    background: var(--oro); display: grid; place-items: center;
+  }
+  .presentacion .play::before { content: ""; border-left: 1rem solid var(--fondo); border-top: .62rem solid transparent; border-bottom: .62rem solid transparent; margin-left: .25rem; }
+  .presentacion b { font: 700 1.1rem/1.2 var(--titulo); display: block; }
+  .presentacion small { color: var(--niebla); font-size: .9rem; }
+  .presentacion.sin-video { cursor: default; animation: deriva 24s ease-in-out infinite alternate; }
+  @keyframes deriva { from { background-size: 110%; background-position: 50% 40%; } to { background-size: 125%; background-position: 50% 60%; } }
+
+  /* Guía */
+  .guia { border-left: 3px solid var(--bronce); padding: .2rem 0 .2rem 1rem; margin: 0 0 1.5rem; }
+  .guia h2 { font: 500 1.2rem/1.2 var(--titulo); margin: 0 0 .5rem; color: var(--oro); }
+  .guia ul { margin: 0; padding-left: 1.1rem; }
+  .guia li { margin: .2rem 0; }
+  .falta { font-weight: 500; color: var(--oro); margin: 0 0 1.25rem; }
+  .falta.todo { color: var(--turquesa); }
+
+  /* Progreso: cuatro marcas */
+  .marea { display: flex; gap: .4rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+  .marea li { flex: 1; height: .3rem; border-radius: 1rem; background: rgba(236,231,219,.16); transition: background .4s; }
+  .marea li.hecho { background: var(--oro); }
+
+  /* Recordatorio */
+  .recordar { background: var(--hondo); border-radius: .9rem; padding: 1.1rem 1.25rem 1.25rem; margin: 0 0 2rem; }
+  .recordar h2 { font: 500 1.2rem/1.2 var(--titulo); margin: 0 0 .4rem; color: var(--oro); }
+  .recordar .fila { display: flex; flex-wrap: wrap; gap: .6rem; margin: .7rem 0 0; }
+
+  /* Pasos */
+  section.paso { padding: 1.75rem 0 2rem; border-top: 1px solid var(--mar); }
+  section.paso[aria-disabled="true"] > *:not(header) { opacity: .4; pointer-events: none; }
+  section.paso header { display: flex; align-items: baseline; gap: .75rem; margin-bottom: .6rem; }
+  .num { font: 700 1.1rem/1 var(--titulo); color: var(--bronce); min-width: 1.2rem; }
+  h2.titulo-paso { font: 500 1.55rem/1.15 var(--titulo); margin: 0; }
+  .estado { margin-left: auto; font-size: .9rem; color: var(--turquesa); white-space: nowrap; }
+  p { margin: 0 0 1rem; }
+  .pista { color: var(--niebla); font-size: .95rem; }
+
+  .lectura {
+    font: 400 1.22rem/1.6 var(--libro);
+    background: linear-gradient(180deg, var(--hondo), #0E222A);
+    border: 1px solid var(--mar); border-left: 3px solid var(--bronce);
+    padding: 1.1rem 1.1rem 1.1rem 1.25rem; margin: 0 0 1.5rem; border-radius: 0 .6rem .6rem 0;
+  }
+  .lectura p { margin: 0 0 .8rem; }
+  .lectura p:last-child { margin: 0; }
+  .lectura i { font: 500 .85rem var(--sans); color: var(--turquesa); }
+
+  /* Grabadora: la piedra del logo */
+  .grabadora { display: grid; justify-items: center; gap: .6rem; margin: 1.5rem 0; }
+  .piedra {
+    position: relative; width: 8.5rem; height: 8.5rem; border: 0; border-radius: 50%; cursor: pointer; padding: 0;
+    background: radial-gradient(circle at 38% 32%, #4A4E50 0%, #2A2D2F 45%, #141617 100%);
+    box-shadow: 0 0 22px rgba(244,195,79,.25), inset 0 -8px 16px rgba(0,0,0,.6);
+    color: #FFF3CF; font: 700 1rem/1.2 var(--sans);
+    transition: transform .15s, box-shadow .3s;
+  }
+  .piedra svg.grietas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .75; transition: opacity .3s; }
+  .piedra:active { transform: scale(.96); }
+  .piedra.grabando { box-shadow: 0 0 46px rgba(244,195,79,.75), inset 0 -8px 16px rgba(0,0,0,.5); }
+  .piedra.grabando svg.grietas { opacity: 1; }
+  .piedra canvas { position: absolute; inset: -1.2rem; width: calc(100% + 2.4rem); height: calc(100% + 2.4rem); pointer-events: none; }
+  .piedra span { position: relative; text-shadow: 0 1px 4px #000; }
+  .tiempo { font: 500 1.5rem/1 var(--titulo); font-variant-numeric: tabular-nums; }
+  .grabadora audio { width: 100%; }
+
+  /* Formularios y botones */
+  label.campo { display: block; font-weight: 500; margin: 1rem 0 .35rem; }
+  input[type=text], input[type=email], input[type=datetime-local], textarea {
+    width: 100%; font: inherit; color: var(--texto); color-scheme: dark;
+    background: #0D2129; border: 1px solid var(--mar); border-radius: .5rem; padding: .7rem .8rem;
+  }
+  textarea { min-height: 6.5rem; resize: vertical; }
+  .casilla { display: flex; gap: .75rem; align-items: flex-start; margin: 1rem 0; }
+  .casilla input { width: 1.4rem; height: 1.4rem; margin-top: .15rem; accent-color: var(--oro); flex: none; }
+
+  .boton {
+    display: inline-block; font: 700 1.02rem/1 var(--sans); text-decoration: none;
+    border-radius: 2rem; padding: .85rem 1.4rem; cursor: pointer;
+    border: 1px solid var(--oro); background: var(--oro); color: #241A06;
+  }
+  .boton.suave { background: transparent; color: var(--texto); border-color: var(--bronce); }
+  .boton:disabled { opacity: .45; cursor: default; }
+
+  .aviso { min-height: 1.4rem; margin: .75rem 0 0; font-size: .95rem; }
+  .aviso.ok { color: var(--turquesa); }
+  .aviso.mal { color: var(--error); }
+  .cierre { color: var(--niebla); border-top: 1px solid var(--mar); padding-top: 1.5rem; }
+  .pantalla { padding: 25vh 1.25rem 0; max-width: 34rem; margin: 0 auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="cabecera"></div>
+<main id="app">
+  <div class="pantalla"><p class="pista">Abriendo tu página…</p></div>
+</main>
+
+<script>
+/* Dirección de la parte de Google (Apps Script). Se pega al publicar. */
+const API = "PEGAR_AQUI_LA_URL_DE_GOOGLE";
+
+const params = new URLSearchParams(location.search);
+const CODIGO = params.get("c") || "";
+const DEMO = params.has("demo");
+const app = document.getElementById("app");
+const cabecera = document.getElementById("cabecera");
+
+const HEROES = {
+  "Rull": "rull", "Kael": "kael", "Mixtape": "mixtape", "Pinkward": "pinkward", "El Checa": "checa",
+  "Jorge": "jorge", "Kylyno": "kylyno", "Miguelito": "miguelito", "Wong": "wong", "Voltron": "voltron",
+};
+const CON_VIDEO = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "miguelito", "wong"]);
+
+/* ---------- Conexión con Google ---------- */
+const demoEstado = { ok: true, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false };
+
+async function pedirEstado() {
+  if (DEMO) return { ...demoEstado };
+  const r = await fetch(API + "?c=" + encodeURIComponent(CODIGO));
+  return r.json();
+}
+
+async function enviar(datos) {
+  if (DEMO) {
+    await new Promise(r => setTimeout(r, 600));
+    if (datos.tipo === "permiso") demoEstado.permiso = datos.acepta;
+    if (datos.tipo === "muestra") demoEstado.muestras++;
+    if (datos.tipo === "anecdota") demoEstado.anecdotas++;
+    if (datos.tipo === "frase") demoEstado.frases++;
+    if (datos.tipo === "correo") demoEstado.correo = !!datos.correo;
+    return { ...demoEstado };
+  }
+  // Cuerpo como texto plano: así el navegador no hace la consulta previa que Google no acepta
+  const r = await fetch(API, { method: "POST", body: JSON.stringify({ c: CODIGO, ...datos }) });
+  const res = await r.json();
+  if (!res.ok) throw new Error(res.error || "No se ha podido guardar.");
+  return res;
+}
+
+function aBase64(blob) {
+  return new Promise((ok, mal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(String(fr.result).split(",")[1]);
+    fr.onerror = () => mal(new Error("No se ha podido leer la grabación."));
+    fr.readAsDataURL(blob);
+  });
+}
+
+/* ---------- Ayudantes (todo con textContent) ---------- */
+function el(tag, props = {}, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const h of hijos) if (h) n.append(h);
+  return n;
+}
+function aviso(nodo, texto, tipo) { nodo.textContent = texto; nodo.className = "aviso " + (tipo || ""); }
+const pausa = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Apertura: intro del logo y presentación del héroe ---------- */
+function verVideo(src, { vertical = false, boton = "Continuar", sonido = true } = {}) {
+  return new Promise(fin => {
+    const v = el("video", { src, playsinline: "", preload: "auto" });
+    v.muted = !sonido;
+    const saltar = el("button", { class: "saltar", type: "button", text: "Saltar" });
+    const seguir = el("button", { class: "boton", type: "button", text: boton });
+    seguir.hidden = true;
+    const telon = el("div", { class: "telon" + (vertical ? " vertical" : ""), role: "dialog", "aria-label": "Vídeo" }, v, saltar, el("div", { class: "mandos" }, seguir));
+    document.body.append(telon);
+    const cerrar = () => {
+      v.pause();
+      telon.classList.add("fuera");
+      setTimeout(() => telon.remove(), 650);
+      fin();
+    };
+    saltar.addEventListener("click", cerrar);
+    seguir.addEventListener("click", cerrar);
+    v.addEventListener("ended", () => { seguir.hidden = false; seguir.focus(); });
+    v.addEventListener("error", cerrar);
+    v.play().catch(() => { v.muted = true; v.play().catch(cerrar); });
+  });
+}
+
+async function apertura(slug) {
+  // Primera visita en este móvil: intro + presentación. Después, directo a la página.
+  const clave = "eldoria-voces-visto";
+  if (localStorage.getItem(clave)) return;
+  const telon = el("div", { class: "telon" },
+    el("div", { style: "text-align:center;padding:1.5rem" },
+      el("img", { src: "media/logo.png", alt: "Eldoria", style: "width:min(70vw,18rem);display:block;margin:0 auto 1.5rem" }),
+      el("button", { class: "boton", type: "button", text: "Entrar" })));
+  document.body.append(telon);
+  await new Promise(r => telon.querySelector("button").addEventListener("click", r, { once: true }));
+  telon.remove();
+  await verVideo("media/intro.mp4", { boton: "Seguir" });
+  if (CON_VIDEO.has(slug)) await verVideo("media/heroes/" + slug + ".mp4", { vertical: true, boton: "Empezar" });
+  localStorage.setItem(clave, "1");
+}
+
+/* ---------- Grabadora ---------- */
+const TIPOS_AUDIO = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"];
+const GRIETAS = '<svg class="grietas" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#F4C34F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px #F4C34F)"><path d="M50 50 L38 34 L30 30 L22 18"/><path d="M50 50 L64 38 L70 24 L80 18"/><path d="M50 50 L62 62 L66 76 L78 84"/><path d="M50 50 L36 60 L28 74 L18 80"/><path d="M38 34 L44 22"/><path d="M62 62 L76 60"/></g></svg>';
+
+function crearGrabadora({ maxSeg = 300 } = {}) {
+  let rec = null, trozos = [], blob = null, mime = "", inicio = 0, reloj = null, segundos = 0;
+  let ctx = null, analizador = null, anim = null, flujo = null;
+
+  const lienzo = el("canvas", { "aria-hidden": "true" });
+  const textoBoton = el("span", { text: "Grabar" });
+  const piedra = el("button", { class: "piedra", type: "button", "aria-label": "Empezar a grabar" });
+  piedra.innerHTML = GRIETAS; // SVG fijo, escrito aquí
+  piedra.append(lienzo, textoBoton);
+  const tiempo = el("div", { class: "tiempo", text: "0:00" });
+  const reproductor = el("audio", { controls: "" });
+  reproductor.hidden = true;
+  const repetir = el("button", { class: "boton suave", type: "button", text: "Grabar otra vez" });
+  repetir.hidden = true;
+  const nota = el("p", { class: "aviso" });
+  const caja = el("div", { class: "grabadora" }, piedra, tiempo, reproductor, repetir, nota);
+
+  const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+
+  function dibujar() {
+    const r = lienzo.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    lienzo.width = r.width * dpr; lienzo.height = r.height * dpr;
+    const g = lienzo.getContext("2d");
+    const datos = new Uint8Array(analizador.frequencyBinCount);
+    const paso = () => {
+      analizador.getByteTimeDomainData(datos);
+      g.clearRect(0, 0, lienzo.width, lienzo.height);
+      const cx = lienzo.width / 2, cy = lienzo.height / 2, base = lienzo.width * 0.36;
+      g.beginPath();
+      const n = 96;
+      for (let i = 0; i <= n; i++) {
+        const v = (datos[Math.floor(i / n * (datos.length - 1))] - 128) / 128;
+        const rad = base + Math.abs(v) * lienzo.width * 0.14;
+        const a = i / n * Math.PI * 2 - Math.PI / 2;
+        const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.strokeStyle = "rgba(244,195,79,.9)";
+      g.lineWidth = 2 * dpr;
+      g.stroke();
+      anim = requestAnimationFrame(paso);
+    };
+    paso();
+  }
+
+  async function empezar() {
+    aviso(nota, "");
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      aviso(nota, "Este navegador no deja grabar. Ábrelo en Chrome o Safari.", "mal");
+      return;
+    }
+    try {
+      flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    } catch {
+      aviso(nota, "No hay permiso para el micrófono. Acéptalo en el aviso del navegador y vuelve a pulsar.", "mal");
+      return;
+    }
+    mime = TIPOS_AUDIO.find(t => MediaRecorder.isTypeSupported(t)) || "";
+    rec = new MediaRecorder(flujo, mime ? { mimeType: mime, audioBitsPerSecond: 128000 } : undefined);
+    mime = rec.mimeType || mime || "audio/webm";
+    trozos = [];
+    rec.ondataavailable = e => e.data.size && trozos.push(e.data);
+    rec.onstop = () => {
+      blob = new Blob(trozos, { type: mime });
+      reproductor.src = URL.createObjectURL(blob);
+      reproductor.hidden = false;
+      repetir.hidden = false;
+      piedra.hidden = true;
+      flujo.getTracks().forEach(t => t.stop());
+      caja.dispatchEvent(new Event("cambio"));
+    };
+    rec.start(1000);
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    analizador = ctx.createAnalyser();
+    analizador.fftSize = 1024;
+    ctx.createMediaStreamSource(flujo).connect(analizador);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) dibujar();
+    inicio = Date.now(); segundos = 0;
+    reloj = setInterval(() => {
+      segundos = Math.floor((Date.now() - inicio) / 1000);
+      tiempo.textContent = fmt(segundos);
+      if (segundos >= maxSeg) parar();
+    }, 250);
+    piedra.classList.add("grabando");
+    textoBoton.textContent = "Parar";
+    piedra.setAttribute("aria-label", "Parar la grabación");
+  }
+
+  function parar() {
+    clearInterval(reloj);
+    cancelAnimationFrame(anim);
+    lienzo.getContext("2d").clearRect(0, 0, lienzo.width, lienzo.height);
+    if (ctx) ctx.close();
+    piedra.classList.remove("grabando");
+    textoBoton.textContent = "Grabar";
+    piedra.setAttribute("aria-label", "Empezar a grabar");
+    if (rec && rec.state !== "inactive") rec.stop();
+  }
+
+  function borrar() {
+    blob = null; segundos = 0;
+    tiempo.textContent = "0:00";
+    reproductor.removeAttribute("src");
+    reproductor.hidden = true;
+    repetir.hidden = true;
+    piedra.hidden = false;
+    aviso(nota, "");
+    caja.dispatchEvent(new Event("cambio"));
+  }
+
+  piedra.addEventListener("click", () => (rec && rec.state === "recording") ? parar() : empezar());
+  repetir.addEventListener("click", borrar);
+
+  return {
+    nodo: caja,
+    get blob() { return blob; },
+    get mime() { return mime; },
+    get segundos() { return segundos; },
+    get grabando() { return !!rec && rec.state === "recording"; },
+    borrar,
+  };
+}
+
+/* ---------- Estado y progreso ---------- */
+let estado = null;
+const marcas = [];
+let falta = null, secMuestra = null;
+
+function hecho() { return [estado.permiso, estado.muestras > 0, estado.anecdotas > 0, estado.frases > 0]; }
+
+function refrescar() {
+  const h = hecho();
+  marcas.forEach((m, i) => m.classList.toggle("hecho", h[i]));
+  if (secMuestra) secMuestra.setAttribute("aria-disabled", estado.permiso ? "false" : "true");
+  const pendientes = [];
+  if (!estado.permiso) pendientes.push("el permiso");
+  if (estado.permiso && !estado.muestras) pendientes.push("la lectura en voz alta");
+  if (!estado.anecdotas) pendientes.push("las anécdotas");
+  if (!estado.frases) pendientes.push("tus frases típicas");
+  if (!pendientes.length) {
+    falta.textContent = "¡Lo tienes todo hecho! Si te acuerdas de más anécdotas o frases, mándalas cuando quieras.";
+    falta.className = "falta todo";
+  } else {
+    const lista = pendientes.length > 1 ? pendientes.slice(0, -1).join(", ") + " y " + pendientes.at(-1) : pendientes[0];
+    falta.textContent = "Te falta: " + lista + ".";
+    falta.className = "falta";
+  }
+}
+
+/* ---------- Bloques de la página ---------- */
+function bloqueCabecera(slug) {
+  const mar = el("video", { class: "mar", src: "media/mar.mp4", autoplay: "", muted: "", loop: "", playsinline: "", "aria-hidden": "true", poster: "media/heroes/" + slug + ".jpg" });
+  mar.muted = true;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) mar.removeAttribute("autoplay");
+  cabecera.append(el("header", { class: "cabecera" },
+    mar,
+    el("div", {}, el("img", { class: "sello", src: "media/logo.png", alt: "Eldoria" })),
+    el("div", { class: "bienvenida" },
+      el("p", { class: "saludo", text: "Hola, " + estado.nombre + "." }),
+      el("h1", { text: estado.heroe }),
+      el("p", { class: "intro", text: "Adam está haciendo las cinemáticas de Eldoria y quiere que " + estado.heroe + " hable con tu voz y cuente cosas tuyas de verdad." })
+    )
+  ));
+}
+
+function bloquePresentacion(slug) {
+  const tieneVideo = CON_VIDEO.has(slug);
+  const b = el(tieneVideo ? "button" : "div", { class: "presentacion" + (tieneVideo ? "" : " sin-video"), type: tieneVideo ? "button" : undefined });
+  if (!tieneVideo) b.removeAttribute("type");
+  b.style.backgroundImage = "url('media/heroes/" + slug + ".jpg')";
+  const texto = el("div", {},
+    el("b", { text: tieneVideo ? "Tu presentación" : estado.heroe }),
+    el("small", { text: tieneVideo ? "Así es " + estado.heroe + " en Eldoria" : "Tu presentación en vídeo está en camino" }));
+  b.append(el("div", { class: "pie" }, tieneVideo ? el("span", { class: "play", "aria-hidden": "true" }) : null, texto));
+  if (tieneVideo) b.addEventListener("click", () => verVideo("media/heroes/" + slug + ".mp4", { vertical: true, boton: "Volver" }));
+  return b;
+}
+
+function bloqueGuia() {
+  const ul = el("ul");
+  ["Unos 10 minutos en total, y lo puedes hacer por partes.",
+   "Un sitio sin ruido: sin tele, sin música y sin gente hablando.",
+   "El móvil a un palmo de la boca, sin auriculares.",
+   "Cuando el navegador pregunte por el micrófono, pulsa «Permitir».",
+  ].forEach(t => ul.append(el("li", { text: t })));
+  return el("div", { class: "guia" }, el("h2", { text: "Antes de empezar" }), ul);
+}
+
+function fechaPorDefecto() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(19, 0, 0, 0);
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function bloqueRecordar() {
+  const cuando = el("input", { type: "datetime-local", id: "cuando", value: fechaPorDefecto() });
+  const enlace = location.href.split("#")[0];
+  const titulo = "Eldoria: grabar mi voz para " + estado.heroe;
+  const detalle = "10 minutos, en un sitio sin ruido. Tu enlace: " + enlace;
+
+  const sello = d => d.toISOString().replace(/[-:]/g, "").slice(0, 15); // sin zona: hora local
+  function fechas() {
+    const ini = new Date(cuando.value || fechaPorDefecto());
+    const fin = new Date(ini.getTime() + 30 * 60000);
+    const local = x => { const p = n => String(n).padStart(2, "0"); return x.getFullYear() + p(x.getMonth() + 1) + p(x.getDate()) + "T" + p(x.getHours()) + p(x.getMinutes()) + "00"; };
+    return [local(ini), local(fin)];
+  }
+
+  const google = el("button", { class: "boton", type: "button", text: "Google Calendar" });
+  google.addEventListener("click", () => {
+    const [a, b] = fechas();
+    const u = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+      + "&text=" + encodeURIComponent(titulo) + "&dates=" + a + "/" + b + "&details=" + encodeURIComponent(detalle);
+    window.open(u, "_blank", "noopener");
+  });
+
+  const iphone = el("button", { class: "boton suave", type: "button", text: "iPhone u otro calendario" });
+  iphone.addEventListener("click", () => {
+    const [a, b] = fechas();
+    const esc = t => t.replace(/([,;\\])/g, "\\$1");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Eldoria//Voces//ES", "BEGIN:VEVENT",
+      "UID:" + Date.now() + "@eldoria-voces", "DTSTAMP:" + sello(new Date()) + "Z",
+      "DTSTART:" + a, "DTEND:" + b, "SUMMARY:" + esc(titulo), "DESCRIPTION:" + esc(detalle), "URL:" + enlace,
+      "BEGIN:VALARM", "TRIGGER:-PT10M", "ACTION:DISPLAY", "DESCRIPTION:" + esc(titulo), "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const a2 = el("a", { href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), download: "eldoria-voz.ics" });
+    document.body.append(a2); a2.click(); a2.remove();
+  });
+
+  const correo = el("input", { type: "email", id: "correo", placeholder: "tu@correo.com", autocomplete: "email" });
+  const guardarCorreo = el("button", { class: "boton suave", type: "button", text: estado.correo ? "Cambiar correo" : "Avisarme por correo" });
+  const nota = el("p", { class: "aviso" });
+  if (estado.correo) aviso(nota, "Ya tienes los avisos por correo puestos.", "ok");
+  guardarCorreo.addEventListener("click", async () => {
+    const v = correo.value.trim();
+    if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { aviso(nota, "Ese correo no parece bien escrito.", "mal"); return; }
+    guardarCorreo.disabled = true;
+    try {
+      estado = await enviar({ tipo: "correo", correo: v });
+      aviso(nota, v ? "Hecho. Si en 3 días no lo has terminado, te llegará un aviso, y otro a los 7." : "Avisos por correo quitados.", "ok");
+      guardarCorreo.textContent = estado.correo ? "Cambiar correo" : "Avisarme por correo";
+      correo.value = "";
+    } catch (e) { aviso(nota, e.message, "mal"); }
+    guardarCorreo.disabled = false;
+  });
+
+  return el("div", { class: "recordar" },
+    el("h2", { text: "¿Ahora no puedes?" }),
+    el("p", { class: "pista", text: "Elige cuándo te viene bien y apúntatelo en el calendario con tu enlace dentro." }),
+    el("label", { class: "campo", for: "cuando", text: "Día y hora" }), cuando,
+    el("div", { class: "fila" }, google, iphone),
+    el("label", { class: "campo", for: "correo", text: "O deja tu correo y te lo recordamos (si quieres)" }), correo,
+    el("div", { class: "fila" }, guardarCorreo), nota
+  );
+}
+
+function paso(n, titulo) {
+  const est = el("span", { class: "estado" });
+  const s = el("section", { class: "paso" }, el("header", {}, el("span", { class: "num", text: String(n) }), el("h2", { class: "titulo-paso", text: titulo }), est));
+  s.est = est;
+  return s;
+}
+
+function pasoPermiso() {
+  const s = paso(1, "Tu permiso");
+  const casilla = el("input", { type: "checkbox", id: "acepta" });
+  casilla.checked = estado.permiso;
+  const nota = el("p", { class: "aviso" });
+  const guardar = el("button", { class: "boton", type: "button", text: "Guardar permiso" });
+  s.append(
+    el("p", { text: "Con tu voz, ElevenLabs puede crear una voz parecida a la tuya para que " + estado.heroe + " hable en las cinemáticas, el videojuego y los vídeos de Eldoria." }),
+    el("p", { class: "pista", text: "Solo se usa para Eldoria. No se vende ni se usa para nada más. Puedes quitar el permiso cuando quieras desde esta misma página, y Adam borra la voz clonada." }),
+    el("label", { class: "casilla", for: "acepta" }, casilla, el("span", { text: "Acepto que se clone mi voz para los personajes de Eldoria." })),
+    guardar, nota
+  );
+  const marcar = () => { s.est.textContent = estado.permiso ? "Aceptado" : ""; };
+  marcar();
+  guardar.addEventListener("click", async () => {
+    guardar.disabled = true;
+    aviso(nota, "Guardando…");
+    try {
+      estado = await enviar({ tipo: "permiso", acepta: casilla.checked });
+      aviso(nota, estado.permiso ? "Permiso guardado. Ya puedes grabar la lectura." : "Guardado: tu voz no se clonará. Puedes mandar anécdotas y frases igualmente.", "ok");
+      marcar(); refrescar();
+    } catch (e) { aviso(nota, e.message, "mal"); }
+    guardar.disabled = false;
+  });
+  return s;
+}
+
+function pasoMuestra() {
+  const s = paso(2, "Lee en voz alta");
+  const grab = crearGrabadora({ maxSeg: 240 });
+  const nota = el("p", { class: "aviso" });
+  const mandar = el("button", { class: "boton", type: "button", text: "Enviar lectura" });
+  mandar.disabled = true;
+
+  const lectura = el("div", { class: "lectura" });
+  [
+    ["El barco crujía como una casa vieja. Llevábamos tres días sin ver tierra, y la sal se nos había metido hasta en los bolsillos. Al amanecer, el agua cambió de color: de gris a negro, como si alguien hubiera volcado un tintero en el mar."],
+    ["¿Eso de ahí es una playa? ¿O es otra nube baja que nos quiere engañar?", "con duda"],
+    ["¡Tierra! ¡Tierra a la vista! ¡Que alguien despierte al cocinero, que hoy no se libra nadie de remar!", "gritando"],
+    ["El cocinero, por cierto, juraba que su sopa de pescado era la mejor de Eldoria. El pescado no opinaba lo mismo: intentó volver al mar dos veces."],
+    ["Ja, ja, ja… no, en serio, todavía me duele la tripa.", "riéndote"],
+    ["Shh. Escuchad. En la arena hay huellas que no son nuestras. Y todavía están frescas.", "susurrando"],
+    ["Bajamos despacio, uno detrás de otro. Nadie dijo nada. Pero todos pensábamos lo mismo: quien pisa primero una playa desconocida nunca sabe si de verdad es el primero."],
+  ].forEach(([t, como]) => {
+    const p = el("p");
+    if (como) p.append(el("i", { text: "(" + como + ") " }));
+    p.append(t);
+    lectura.append(p);
+  });
+
+  s.append(
+    el("p", { text: "Esta grabación es la que sirve para copiar tu voz. Hazla con calma, cuando estés en casa." }),
+    el("p", { class: "pista", text: "Lee con tu voz de siempre y haz caso a lo que va entre paréntesis. Si te equivocas, sigue leyendo: no pasa nada. Pulsa la piedra para empezar y otra vez para parar." }),
+    lectura, grab.nodo, mandar, nota
+  );
+  grab.nodo.addEventListener("cambio", () => { mandar.disabled = !grab.blob; });
+  const marcar = () => { s.est.textContent = estado.muestras ? "Enviada" : ""; };
+  marcar();
+  mandar.addEventListener("click", async () => {
+    if (!grab.blob) return;
+    if (grab.segundos < 30) { aviso(nota, "Es muy corta para copiar la voz. Lee el texto entero (algo más de un minuto) y envíala.", "mal"); return; }
+    mandar.disabled = true;
+    aviso(nota, "Enviando… no cierres la página.");
+    try {
+      estado = await enviar({ tipo: "muestra", audio: await aBase64(grab.blob), mime: grab.mime, segundos: grab.segundos });
+      grab.borrar();
+      aviso(nota, "Lectura enviada. ¡Gracias! Si no te gustó cómo quedó, puedes grabar otra.", "ok");
+      marcar(); refrescar();
+    } catch (e) { aviso(nota, e.message, "mal"); mandar.disabled = false; }
+  });
+  return s;
+}
+
+function pasoLista(n, titulo, tipo, cfg) {
+  const s = paso(n, titulo);
+  const idT = "t-" + tipo, idX = "x-" + tipo;
+  const inTitulo = el("input", { type: "text", id: idT, maxlength: "120", placeholder: cfg.ejemploTitulo });
+  const inTexto = el("textarea", { id: idX, maxlength: "4000", placeholder: cfg.ejemploTexto });
+  const grab = crearGrabadora({ maxSeg: 300 });
+  const nota = el("p", { class: "aviso" });
+  const mandar = el("button", { class: "boton", type: "button", text: cfg.boton });
+  s.append(
+    el("p", { text: cfg.explica }),
+    el("label", { class: "campo", for: idT, text: cfg.etiquetaTitulo }), inTitulo,
+    el("label", { class: "campo", for: idX, text: "Escríbela (si quieres)" }), inTexto,
+    el("p", { class: "pista", style: "margin:1rem 0 0", text: "O cuéntala con tu voz:" }),
+    grab.nodo, mandar, nota
+  );
+  const marcar = () => {
+    const c = estado[cfg.contador];
+    s.est.textContent = c ? (c === 1 ? "1 enviada" : c + " enviadas") : "";
+  };
+  marcar();
+  mandar.addEventListener("click", async () => {
+    const texto = inTexto.value.trim();
+    if (!texto && !grab.blob) { aviso(nota, "Escríbela o grábala antes de enviarla.", "mal"); return; }
+    if (grab.grabando) { aviso(nota, "Primero para la grabación.", "mal"); return; }
+    mandar.disabled = true;
+    aviso(nota, "Enviando… no cierres la página.");
+    try {
+      const datos = { tipo, titulo: inTitulo.value.trim(), texto };
+      if (grab.blob) Object.assign(datos, { audio: await aBase64(grab.blob), mime: grab.mime, segundos: grab.segundos });
+      estado = await enviar(datos);
+      inTitulo.value = ""; inTexto.value = ""; grab.borrar();
+      aviso(nota, cfg.gracias, "ok");
+      marcar(); refrescar();
+    } catch (e) { aviso(nota, e.message, "mal"); }
+    mandar.disabled = false;
+  });
+  return s;
+}
+
+function pintar() {
+  const slug = HEROES[estado.heroe] || "kael";
+  bloqueCabecera(slug);
+  app.textContent = "";
+  const marea = el("ol", { class: "marea", "aria-label": "Lo que llevas hecho" });
+  for (let i = 0; i < 4; i++) { const li = el("li"); marcas.push(li); marea.append(li); }
+  falta = el("p", { class: "falta", "aria-live": "polite" });
+  secMuestra = pasoMuestra();
+  app.append(
+    bloquePresentacion(slug),
+    bloqueGuia(),
+    falta,
+    marea,
+    bloqueRecordar(),
+    pasoPermiso(),
+    secMuestra,
+    pasoLista(3, "Anécdotas graciosas", "anecdota", {
+      explica: "Cosas que te han pasado y que el grupo todavía recuerda. Cuantas más, mejor: manda una y sigue con otra.",
+      etiquetaTitulo: "Ponle un nombre corto", ejemploTitulo: "La noche del autobús",
+      ejemploTexto: "Qué pasó, quién estaba y cómo acabó…", boton: "Enviar anécdota",
+      contador: "anecdotas", gracias: "Anécdota guardada. ¿Te acuerdas de otra?",
+    }),
+    pasoLista(4, "Tus frases típicas", "frase", {
+      explica: "Lo que siempre dices: una muletilla, un saludo, cómo te quejas o cómo celebras algo. Si la grabas, dila como la dices de verdad.",
+      etiquetaTitulo: "¿Cuándo la dices?", ejemploTitulo: "Cuando ganamos un partido",
+      ejemploTexto: "La frase tal cual", boton: "Enviar frase",
+      contador: "frases", gracias: "Frase guardada. Manda todas las que quieras.",
+    }),
+    el("p", { class: "cierre", text: "Puedes cerrar la página cuando quieras: lo enviado ya está guardado. Para cambiar o borrar algo, díselo a Adam." })
+  );
+  refrescar();
+  return slug;
+}
+
+function pantallaError(texto) {
+  app.textContent = "";
+  app.append(el("div", { class: "pantalla" },
+    el("img", { src: "media/logo.png", alt: "Eldoria", style: "width:9rem;display:block;margin:0 0 1.5rem" }),
+    el("h2", { class: "titulo-paso", text: "No se puede abrir" }), el("p", { class: "pista", text: texto })));
+}
+
+(async () => {
+  if (!DEMO && !CODIGO) return pantallaError("Falta tu código en el enlace. Usa el enlace que te mandó Adam, entero.");
+  if (!DEMO && API.startsWith("PEGAR")) return pantallaError("La página todavía no está conectada. Avisa a Adam.");
+  try {
+    estado = await pedirEstado();
+    if (!estado.ok) return pantallaError("Este enlace no es válido. Pídele a Adam el tuyo.");
+  } catch {
+    return pantallaError("No hay conexión. Comprueba internet y vuelve a abrir el enlace.");
+  }
+  const slug = pintar();
+  if (!params.has("sinintro")) await apertura(slug);
+})();
+</script>
+</body>
+</html>
