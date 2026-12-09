@@ -127,6 +127,30 @@
   p { margin: 0 0 1rem; }
   .pista { color: var(--niebla); font-size: .95rem; }
 
+  /* Elegir de quién va la anécdota */
+  .porque { background: var(--hondo); border: 1px solid var(--mar); border-radius: .6rem; padding: 1rem 1.1rem; margin: 0 0 1.25rem; }
+  .porque p { margin: 0 0 .6rem; }
+  .porque ul { margin: .2rem 0 0; padding-left: 1.2rem; }
+  .porque li { margin: 0 0 .3rem; }
+  .elige-titulo { font: 500 1.1rem/1.2 var(--titulo); color: var(--oro); margin: 1.25rem 0 .3rem; }
+  .caras { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: .9rem .6rem; margin: .8rem 0 .4rem; padding: 0; list-style: none; }
+  .cara { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .35rem; width: 100%; text-align: center; }
+  .cara .foto { position: relative; width: 4.6rem; height: 4.6rem; border-radius: 50%; border: 2px solid var(--mar); transition: border-color .15s, transform .15s; }
+  .cara img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+  .cara .grupo { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--mar); font: 700 1.5rem/1 var(--titulo); color: var(--oro); }
+  .cara .nombre { font-size: .9rem; line-height: 1.15; color: var(--texto); }
+  .cara .nombre small { display: block; color: var(--niebla); font-size: .78rem; }
+  .cara:hover .foto { border-color: var(--bronce); }
+  .cara:focus-visible .foto { outline: 3px solid var(--oro); outline-offset: 3px; }
+  .cara[aria-pressed="true"] .foto { border-color: var(--oro); transform: scale(1.08); box-shadow: 0 0 0 4px rgba(244,195,79,.25); }
+  .cara[aria-pressed="true"] .nombre { color: var(--oro); font-weight: 700; }
+  .check { position: absolute; top: -.35rem; right: -.35rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #2FA84F; border: 2px solid var(--fondo); display: grid; place-items: center; }
+  .check svg { width: .95rem; height: .95rem; }
+  .cara.contada .foto { border-color: #2FA84F; }
+  .recuento { font-size: .95rem; color: var(--turquesa); margin: 0 0 1rem; }
+  .elegido { font-weight: 500; margin: .6rem 0 0; min-height: 1.5em; }
+  @media (prefers-reduced-motion: reduce) { .cara .foto { transition: none; } }
+
   .lectura {
     font: 400 1.22rem/1.6 var(--libro);
     background: linear-gradient(180deg, var(--hondo), #0E222A);
@@ -206,10 +230,15 @@ const HEROES = {
   "Kura": "kura",
 };
 const CON_IMAGEN = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "kylyno", "miguelito", "wong", "voltron"]);
+const PERSONAJES = [
+  ["Rull", "rull"], ["Kael", "kael"], ["Mixtape", "mixtape"], ["Pinkward", "pinkward"], ["El Checa", "checa"],
+  ["Jorge", "jorge"], ["Kylyno", "kylyno"], ["Miguelito", "miguelito"], ["Wong", "wong"], ["Voltron", "voltron"],
+  ["Kura", "kura"], ["Todo el grupo", "grupo"],
+];
 const CON_VIDEO = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "miguelito", "wong"]);
 
 /* ---------- Conexión con Google ---------- */
-const demoEstado = { ok: true, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false };
+const demoEstado = { ok: true, sobre: {}, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false };
 
 async function pedirEstado() {
   if (DEMO) return { ...demoEstado };
@@ -222,7 +251,7 @@ async function enviar(datos) {
     await new Promise(r => setTimeout(r, 600));
     if (datos.tipo === "permiso") demoEstado.permiso = datos.acepta;
     if (datos.tipo === "muestra") demoEstado.muestras++;
-    if (datos.tipo === "anecdota") demoEstado.anecdotas++;
+    if (datos.tipo === "anecdota") { demoEstado.anecdotas++; demoEstado.sobre = { ...(demoEstado.sobre || {}), [datos.sobre]: ((demoEstado.sobre || {})[datos.sobre] || 0) + 1 }; }
     if (datos.tipo === "frase") demoEstado.frases++;
     if (datos.tipo === "correo") demoEstado.correo = !!datos.correo;
     return { ...demoEstado };
@@ -485,7 +514,7 @@ function bloquePresentacion(slug) {
 
 function bloqueGuia() {
   const ul = el("ul");
-  ["Unos 10 minutos en total, y lo puedes hacer por partes.",
+  ["El permiso y la lectura son 5 minutos. Las anécdotas, todo el tiempo que quieras: mejor muchas y largas, en varios ratos.",
    "Un sitio sin ruido: sin tele, sin música y sin gente hablando.",
    "El móvil a un palmo de la boca, sin auriculares.",
    "Cuando el navegador pregunte por el micrófono, pulsa «Permitir».",
@@ -650,7 +679,8 @@ function pasoLista(n, titulo, tipo, cfg) {
   const nota = el("p", { class: "aviso" });
   const mandar = el("button", { class: "boton", type: "button", text: cfg.boton });
   s.append(
-    el("p", { text: cfg.explica }),
+    cfg.cabeza || el("p", { text: cfg.explica }),
+    cfg.selector ? cfg.selector.nodo : null,
     el("label", { class: "campo", for: idT, text: cfg.etiquetaTitulo }), inTitulo,
     el("label", { class: "campo", for: idX, text: "Escríbela (si quieres)" }), inTexto,
     el("p", { class: "pista", style: "margin:1rem 0 0", text: "O cuéntala con tu voz:" }),
@@ -665,19 +695,113 @@ function pasoLista(n, titulo, tipo, cfg) {
     const texto = inTexto.value.trim();
     if (!texto && !grab.blob) { aviso(nota, "Escríbela o grábala antes de enviarla.", "mal"); return; }
     if (grab.grabando) { aviso(nota, "Primero para la grabación.", "mal"); return; }
+    if (cfg.selector && !cfg.selector.valor()) { aviso(nota, "Toca arriba la cara de quien va la anécdota.", "mal"); cfg.selector.nodo.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     mandar.disabled = true;
     aviso(nota, "Enviando… no cierres la página.");
     try {
       const datos = { tipo, titulo: inTitulo.value.trim(), texto };
+      if (cfg.selector) {
+        datos.sobre = cfg.selector.valor();
+        // Si Google aún tiene la versión sin la columna «Sobre», que al menos quede en el título
+        if (!("sobre" in estado)) datos.titulo = "[" + (PERSONAJES.find(x => x[1] === datos.sobre) || [datos.sobre])[0] + "] " + datos.titulo;
+      }
       if (grab.blob) Object.assign(datos, { audio: await aBase64(grab.blob), mime: grab.mime, segundos: grab.segundos });
       estado = await enviar(datos);
       inTitulo.value = ""; inTexto.value = ""; grab.borrar();
+      if (cfg.selector) cfg.selector.guardado(datos.sobre);
       aviso(nota, cfg.gracias, "ok");
       marcar(); refrescar();
     } catch (e) { aviso(nota, e.message, "mal"); }
     mandar.disabled = false;
   });
   return s;
+}
+
+/* ---------- De quién va la anécdota ---------- */
+function contadas() {
+  // Lo que dice Google manda; lo guardado en este móvil sirve de respaldo
+  let local = {};
+  try { local = JSON.parse(localStorage.getItem("eldoria-voces-sobre-" + (CODIGO || "demo")) || "{}"); } catch {}
+  const r = { ...local };
+  for (const [k, v] of Object.entries(estado.sobre || {})) r[k] = Math.max(v, r[k] || 0);
+  return r;
+}
+
+function crearSelector() {
+  const propio = HEROES[estado.heroe];
+  let elegido = "";
+  const lista = el("ul", { class: "caras", role: "list" });
+  const elegidoTxt = el("p", { class: "elegido", "aria-live": "polite" });
+  const recuento = el("p", { class: "recuento" });
+  const botones = {};
+  const tick = () => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+    const ruta = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    ruta.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5"); ruta.setAttribute("fill", "none");
+    ruta.setAttribute("stroke", "#fff"); ruta.setAttribute("stroke-width", "3.2");
+    ruta.setAttribute("stroke-linecap", "round"); ruta.setAttribute("stroke-linejoin", "round");
+    svg.append(ruta);
+    return el("span", { class: "check" }, svg);
+  };
+  for (const [nombre, slug] of PERSONAJES) {
+    const foto = el("span", { class: "foto" },
+      slug === "grupo" ? el("span", { class: "grupo", text: "∞" })
+        : el("img", { src: "media/caras/" + slug + ".jpg", alt: "", loading: "lazy", width: "240", height: "240" }));
+    const b = el("button", { class: "cara", type: "button", "aria-pressed": "false" },
+      foto, el("span", { class: "nombre", text: nombre }, slug === propio ? el("small", { text: "(tú)" }) : null));
+    b.addEventListener("click", () => {
+      elegido = slug;
+      for (const [k, x] of Object.entries(botones)) x.setAttribute("aria-pressed", k === slug ? "true" : "false");
+      elegidoTxt.textContent = slug === "grupo" ? "Anécdota de todo el grupo." : "Anécdota sobre " + nombre + (slug === propio ? " (o sea, tú)." : ".");
+    });
+    botones[slug] = b;
+    lista.append(el("li", {}, b));
+  }
+  const pintarChecks = () => {
+    const c = contadas();
+    let n = 0;
+    for (const [nombre, slug] of PERSONAJES) {
+      const b = botones[slug], hecho = (c[slug] || 0) > 0;
+      b.classList.toggle("contada", hecho);
+      const viejo = b.querySelector(".check"); if (viejo) viejo.remove();
+      if (hecho) { b.querySelector(".foto").append(tick()); if (slug !== "grupo") n++; }
+      b.setAttribute("aria-label", nombre + (slug === propio ? " (tú)" : "") + (hecho ? ", ya tiene " + c[slug] + (c[slug] === 1 ? " anécdota" : " anécdotas") : ", sin anécdotas todavía"));
+    }
+    const total = PERSONAJES.length - 1;
+    recuento.textContent = n === total ? "¡Has contado algo de todos! Si te acuerdas de más, sigue: cada historia cuenta."
+      : "Llevas " + n + " de " + total + " personajes. El check verde marca a los que ya tienen una anécdota tuya.";
+  };
+  pintarChecks();
+  const nodo = el("div", {},
+    el("p", { class: "elige-titulo", text: "¿De quién va esta anécdota?" }),
+    el("p", { class: "pista", text: "Toca su cara. Puedes repetir personaje todas las veces que quieras." }),
+    lista, elegidoTxt, recuento);
+  return {
+    nodo,
+    valor: () => elegido,
+    guardado(slug) {
+      const clave = "eldoria-voces-sobre-" + (CODIGO || "demo");
+      try { const l = JSON.parse(localStorage.getItem(clave) || "{}"); l[slug] = (l[slug] || 0) + 1; localStorage.setItem(clave, JSON.stringify(l)); } catch {}
+      elegido = "";
+      for (const x of Object.values(botones)) x.setAttribute("aria-pressed", "false");
+      elegidoTxt.textContent = "";
+      pintarChecks();
+    },
+  };
+}
+
+function explicaAnecdotas() {
+  return el("div", { class: "porque" },
+    el("p", { text: "Aquí está lo importante. En Eldoria cada uno de vosotros podrá ser el protagonista, y la historia de cada héroe va a ser distinta. Para que esas historias suenen a vosotros y no a un guion cualquiera, Adam quiere construirlas con cosas que os han pasado de verdad." }),
+    el("p", { text: "Por eso te pedimos anécdotas de todos, no solo tuyas: lo que hizo Rull aquella noche, la que lió Mixtape, cómo es Kura cuando pierde… Cada anécdota puede acabar convertida en una escena, en una frase de un personaje o en una broma interna dentro del juego." }),
+    el("p", { text: "Cuéntalas como si estuvieras en una cena con el grupo. Expláyate:" }),
+    el("ul", {},
+      el("li", { text: "Dónde y cuándo fue, y quién estaba." }),
+      el("li", { text: "Qué pasó paso a paso, sin miedo a alargarte." }),
+      el("li", { text: "Lo que dijo cada uno, con sus palabras de verdad." }),
+      el("li", { text: "Cómo acabó y por qué todavía os reís." })),
+    el("p", { class: "pista", style: "margin:.6rem 0 0", text: "Si escribir te da pereza, grábala con tu voz: hasta 5 minutos por anécdota. Nada saldrá en el juego sin que Adam lo hable antes con el que aparece." }));
 }
 
 function pintar() {
@@ -697,11 +821,11 @@ function pintar() {
     bloqueRecordar(),
     pasoPermiso(),
     secMuestra,
-    pasoLista(3, "Anécdotas graciosas", "anecdota", {
-      explica: "Cosas que te han pasado y que el grupo todavía recuerda. Cuantas más, mejor: manda una y sigue con otra.",
+    pasoLista(3, "Anécdotas de todos", "anecdota", {
+      cabeza: explicaAnecdotas(), selector: crearSelector(),
       etiquetaTitulo: "Ponle un nombre corto", ejemploTitulo: "La noche del autobús",
       ejemploTexto: "Qué pasó, quién estaba y cómo acabó…", boton: "Enviar anécdota",
-      contador: "anecdotas", gracias: "Anécdota guardada. ¿Te acuerdas de otra?",
+      contador: "anecdotas", gracias: "Anécdota guardada y check puesto. ¿Vamos con otro personaje?",
     }),
     pasoLista(4, "Tus frases típicas", "frase", {
       explica: "Lo que siempre dices: una muletilla, un saludo, cómo te quejas o cómo celebras algo. Si la grabas, dila como la dices de verdad.",
