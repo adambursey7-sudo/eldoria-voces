@@ -192,7 +192,7 @@
 
 <script>
 /* Dirección de la parte de Google (Apps Script). Se pega al publicar. */
-const API = "PEGAR_AQUI_LA_URL_DE_GOOGLE";
+const API = "https://script.google.com/macros/s/AKfycbzmFwvKib2WiY-MzJzhhV0KmepTf4NlhtM7UkR_Rm_CEgWeLwcbfqlWNic6HDFtCM8t_A/exec";
 
 const params = new URLSearchParams(location.search);
 const CODIGO = params.get("c") || "";
@@ -203,7 +203,9 @@ const cabecera = document.getElementById("cabecera");
 const HEROES = {
   "Rull": "rull", "Kael": "kael", "Mixtape": "mixtape", "Pinkward": "pinkward", "El Checa": "checa",
   "Jorge": "jorge", "Kylyno": "kylyno", "Miguelito": "miguelito", "Wong": "wong", "Voltron": "voltron",
+  "Kura": "kura",
 };
+const CON_IMAGEN = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "kylyno", "miguelito", "wong", "voltron"]);
 const CON_VIDEO = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorge", "miguelito", "wong"]);
 
 /* ---------- Conexión con Google ---------- */
@@ -211,7 +213,7 @@ const demoEstado = { ok: true, nombre: "Edu", heroe: (HEROES[params.get("demo")]
 
 async function pedirEstado() {
   if (DEMO) return { ...demoEstado };
-  const r = await fetch(API + "?c=" + encodeURIComponent(CODIGO));
+  const r = await fetch(API + "?codigo=" + encodeURIComponent(CODIGO));
   return r.json();
 }
 
@@ -452,7 +454,8 @@ function refrescar() {
 
 /* ---------- Bloques de la página ---------- */
 function bloqueCabecera(slug) {
-  const mar = el("video", { class: "mar", src: "media/mar.mp4", autoplay: "", muted: "", loop: "", playsinline: "", "aria-hidden": "true", poster: "media/heroes/" + slug + ".jpg" });
+  const mar = el("video", { class: "mar", src: "media/mar.mp4", autoplay: "", muted: "", loop: "", playsinline: "", "aria-hidden": "true" });
+  if (CON_IMAGEN.has(slug)) mar.poster = "media/heroes/" + slug + ".jpg";
   mar.muted = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) mar.removeAttribute("autoplay");
   cabecera.append(el("header", { class: "cabecera" },
@@ -467,6 +470,7 @@ function bloqueCabecera(slug) {
 }
 
 function bloquePresentacion(slug) {
+  if (!CON_IMAGEN.has(slug)) return null;
   const tieneVideo = CON_VIDEO.has(slug);
   const b = el(tieneVideo ? "button" : "div", { class: "presentacion" + (tieneVideo ? "" : " sin-video"), type: tieneVideo ? "button" : undefined });
   if (!tieneVideo) b.removeAttribute("type");
@@ -677,15 +681,16 @@ function pasoLista(n, titulo, tipo, cfg) {
 }
 
 function pintar() {
-  const slug = HEROES[estado.heroe] || "kael";
+  const slug = HEROES[estado.heroe] || "";
   bloqueCabecera(slug);
   app.textContent = "";
   const marea = el("ol", { class: "marea", "aria-label": "Lo que llevas hecho" });
   for (let i = 0; i < 4; i++) { const li = el("li"); marcas.push(li); marea.append(li); }
   falta = el("p", { class: "falta", "aria-live": "polite" });
   secMuestra = pasoMuestra();
+  const pres = bloquePresentacion(slug);
+  if (pres) app.append(pres);
   app.append(
-    bloquePresentacion(slug),
     bloqueGuia(),
     falta,
     marea,
