@@ -264,7 +264,7 @@ const demoEstado = DEMO_INV
   : { ok: true, sobre: {}, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false,
       historias: [
         { id: "d1", de: "Rull", sobre: "Pinkward", titulo: "El karaoke de Maspalomas", texto: "Pinkward cogió el micro sin que nadie se lo pidiera y no lo soltó en toda la noche. Cuando el camarero apagó la música, siguió cantando a capela.", audio: false, segundos: 0, fecha: "8/12", respuestas: [] },
-        { id: "d2", de: "Lucía (invitado)", sobre: "Todo el grupo", titulo: "La casa de la abuela", texto: "Aquella noche se encendió sola la radio del salón y todos jurasteis que no habíais sido.", audio: false, segundos: 0, fecha: "9/12", respuestas: [{ id: "d3", de: "Kael", texto: "Fue Mixtape, lo sé.", audio: false, segundos: 0, fecha: "9/12" }] },
+        { id: "d2", de: "Lucía (invitado)", sobre: "Todo el grupo", titulo: "La casa de la abuela", texto: "Aquella noche se encendió sola la radio del salón y todos juraron que no habían sido.", audio: false, segundos: 0, fecha: "9/12", respuestas: [{ id: "d3", de: "Kael", texto: "Fue Mixtape, lo sé.", audio: false, segundos: 0, fecha: "9/12" }] },
       ] };
 
 async function pedirEstado() {
@@ -685,7 +685,7 @@ function pasoMuestra(n = 2) {
     ["¡Tierra! ¡Tierra a la vista! ¡Que alguien despierte al cocinero, que hoy no se libra nadie de remar!", "gritando"],
     ["El cocinero, por cierto, juraba que su sopa de pescado era la mejor de Eldoria. El pescado no opinaba lo mismo: intentó volver al mar dos veces."],
     ["Ja, ja, ja… no, en serio, todavía me duele la tripa.", "riéndote"],
-    ["Shh. Escuchad. En la arena hay huellas que no son nuestras. Y todavía están frescas.", "susurrando"],
+    ["Shh. Escuchen. En la arena hay huellas que no son nuestras. Y todavía están frescas.", "susurrando"],
     ["Bajamos despacio, uno detrás de otro. Nadie dijo nada. Pero todos pensábamos lo mismo: quien pisa primero una playa desconocida nunca sabe si de verdad es el primero."],
   ].forEach(([t, como]) => {
     const p = el("p");
@@ -843,14 +843,14 @@ function explicaAnecdotas() {
   return el("div", { class: "porque" },
     el("p", { text: invitado
       ? "En Eldoria cada uno de los amigos de Adam es un héroe, y cada héroe tendrá su propia historia. Queremos que esas historias salgan de cosas que pasaron de verdad, y tú estabas allí."
-      : "Aquí está lo importante. En Eldoria cada uno de vosotros podrá ser el protagonista, y la historia de cada héroe va a ser distinta. Para que suenen a vosotros y no a un guion cualquiera, Adam quiere construirlas con cosas que os han pasado de verdad." }),
-    el("p", { text: "Vale todo lo que recuerdes con ellos: anécdotas, historias largas, momentos especiales, situaciones paranormales que nadie supo explicar, o lo que te venga a la cabeza de algún hito que vivisteis juntos. Lo que hizo Rull aquella noche, la que lió Mixtape, cómo es Kura cuando pierde…" }),
+      : "Aquí está lo importante. En Eldoria cada uno de ustedes podrá ser el protagonista, y la historia de cada héroe va a ser distinta. Para que suenen a ustedes y no a un guion cualquiera, Adam quiere construirlas con cosas que les han pasado de verdad." }),
+    el("p", { text: "Vale todo lo que recuerdes con ellos: anécdotas, historias largas, momentos especiales, situaciones paranormales que nadie supo explicar, o lo que te venga a la cabeza de algún hito que vivieron juntos. Lo que hizo Rull aquella noche, la que lió Mixtape, cómo es Kura cuando pierde…" }),
     el("p", { text: "Cada historia puede acabar convertida en una escena, en una frase de un personaje o en un guiño dentro del juego. Cuéntala como si estuvieras en una cena con el grupo, y expláyate:" }),
     el("ul", {},
       el("li", { text: "Dónde y cuándo fue, y quién estaba." }),
       el("li", { text: "Qué pasó paso a paso, sin miedo a alargarte." }),
       el("li", { text: "Lo que dijo cada uno, con sus palabras de verdad." }),
-      el("li", { text: "Cómo acabó y por qué todavía os acordáis." })),
+      el("li", { text: "Cómo acabó y por qué todavía se acuerdan." })),
     el("p", { class: "pista", style: "margin:.6rem 0 0", text: "Si escribir te da pereza, grábala con tu voz: hasta 5 minutos por historia. Ojo: el protagonista podrá leerla o escucharla y dar su versión, y verá quién la contó. Nada saldrá en el juego sin que Adam lo hable antes con él." }));
 }
 
