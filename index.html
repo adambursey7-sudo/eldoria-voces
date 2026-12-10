@@ -267,6 +267,13 @@ const demoEstado = DEMO_INV
         { id: "d2", de: "Lucía (invitado)", sobre: "Todo el grupo", titulo: "La casa de la abuela", texto: "Aquella noche se encendió sola la radio del salón y todos juraron que no habían sido.", audio: false, segundos: 0, fecha: "9/12", respuestas: [{ id: "d3", de: "Kael", texto: "Fue Mixtape, lo sé.", audio: false, segundos: 0, fecha: "9/12" }] },
       ] };
 
+async function fetchConLimite(url, opciones, ms) {
+  const corte = new AbortController();
+  const reloj = setTimeout(() => corte.abort(), ms);
+  try { return await fetch(url, { ...opciones, signal: corte.signal }); }
+  finally { clearTimeout(reloj); }
+}
+
 async function pedirEstado() {
   if (DEMO) return { ...demoEstado };
   const r = await fetch(API + "?codigo=" + encodeURIComponent(CODIGO) + (PIN ? "&pin=" + encodeURIComponent(PIN) : ""));
@@ -298,8 +305,19 @@ async function enviar(datos) {
     return { ...demoEstado };
   }
   // Cuerpo como texto plano: así el navegador no hace la consulta previa que Google no acepta
-  const r = await fetch(API, { method: "POST", body: JSON.stringify({ c: CODIGO, pin: PIN, ...datos }) });
-  const res = await r.json();
+  const cuerpo = JSON.stringify({ c: CODIGO, pin: PIN, ...datos });
+  // Los audios tardan más en subir; el resto, si en 30 s no hay respuesta, se reintenta una vez
+  const espera = datos.audio ? 120000 : 30000;
+  let res;
+  for (let intento = 1; ; intento++) {
+    try {
+      const r = await fetchConLimite(API, { method: "POST", body: cuerpo }, espera);
+      res = await r.json();
+      break;
+    } catch (e) {
+      if (intento >= 2 || !["permiso", "correo"].includes(datos.tipo)) throw new Error("La conexión no responde. Comprueba que tienes internet y vuelve a pulsar. Si sigue igual, abre el enlace en Chrome o Safari (no dentro de WhatsApp).");
+    }
+  }
   if (!res.ok) throw new Error(res.error || "No se ha podido guardar.");
   return res;
 }
