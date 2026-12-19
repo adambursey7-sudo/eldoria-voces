@@ -126,6 +126,10 @@
   .estado { margin-left: auto; font-size: .9rem; color: var(--turquesa); white-space: nowrap; }
   p { margin: 0 0 1rem; }
   .pista { color: var(--niebla); font-size: .95rem; }
+  .paso h3 { font: 600 1.05rem/1.3 var(--titulo); margin: 1.1rem 0 .3rem; color: var(--turquesa); }
+  .paso ul { margin: .2rem 0 .6rem; padding-left: 1.2rem; }
+  .paso li { margin: .25rem 0; }
+  .paso input[type=file] { display: block; margin: .5rem 0 .8rem; max-width: 100%; }
 
   /* Lo que cuentan de ti */
   .de-ti { padding: 1.5rem 0 1.75rem; border-top: 1px solid var(--mar); }
@@ -259,9 +263,10 @@ const CON_VIDEO = new Set(["rull", "kael", "mixtape", "pinkward", "checa", "jorg
 
 /* ---------- Conexión con Google ---------- */
 const DEMO_INV = params.get("demo") === "invitado";
+const DEMO_HEROE = params.get("heroe") || "";
 const demoEstado = DEMO_INV
   ? { ok: true, invitado: true, sobre: {}, nombre: "Lucía", heroe: "", permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false }
-  : { ok: true, sobre: {}, nombre: "Edu", heroe: (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward"), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false,
+  : { ok: true, sobre: {}, nombre: "Edu", heroe: (DEMO_HEROE || (HEROES[params.get("demo")] ? params.get("demo") : "Pinkward")), permiso: false, muestras: 0, anecdotas: 0, frases: 0, correo: false,
       historias: [
         { id: "d1", de: "Rull", sobre: "Pinkward", titulo: "El karaoke de Maspalomas", texto: "Pinkward cogió el micro sin que nadie se lo pidiera y no lo soltó en toda la noche. Cuando el camarero apagó la música, siguió cantando a capela.", audio: false, segundos: 0, fecha: "8/12", respuestas: [] },
         { id: "d2", de: "Lucía (invitado)", sobre: "Todo el grupo", titulo: "La casa de la abuela", texto: "Aquella noche se encendió sola la radio del salón y todos juraron que no habían sido.", audio: false, segundos: 0, fecha: "9/12", respuestas: [{ id: "d3", de: "Kael", texto: "Fue Mixtape, lo sé.", audio: false, segundos: 0, fecha: "9/12" }] },
@@ -296,6 +301,8 @@ async function enviar(datos) {
     if (datos.tipo === "muestra") demoEstado.muestras++;
     if (datos.tipo === "anecdota") { demoEstado.anecdotas++; demoEstado.sobre = { ...(demoEstado.sobre || {}), [datos.sobre]: ((demoEstado.sobre || {})[datos.sobre] || 0) + 1 }; }
     if (datos.tipo === "frase") demoEstado.frases++;
+    if (datos.tipo === "foto") demoEstado.fotos = (demoEstado.fotos || 0) + 1;
+    if (datos.tipo === "video") demoEstado.videos = (demoEstado.videos || 0) + 1;
     if (datos.tipo === "correo") demoEstado.correo = !!datos.correo;
     if (datos.tipo === "respuesta") {
       const h = demoEstado.historias.find(x => x.id === datos.responde);
@@ -307,7 +314,7 @@ async function enviar(datos) {
   // Cuerpo como texto plano: así el navegador no hace la consulta previa que Google no acepta
   const cuerpo = JSON.stringify({ c: CODIGO, pin: PIN, ...datos });
   // Los audios tardan más en subir; el resto, si en 30 s no hay respuesta, se reintenta una vez
-  const espera = datos.audio ? 120000 : 30000;
+  const espera = (datos.audio || datos.archivo) ? 180000 : 30000;
   let res;
   for (let intento = 1; ; intento++) {
     try {
@@ -782,6 +789,118 @@ function pasoLista(n, titulo, tipo, cfg) {
   return s;
 }
 
+/* ---------- Fotos y vídeo para el avatar 3D (solo para quien lo necesita, hoy Riki) ---------- */
+function leerArchivo(f) {
+  return new Promise((ok, mal) => {
+    const fr = new FileReader();
+    fr.onload = () => ok(String(fr.result).split(",")[1]);
+    fr.onerror = () => mal(new Error("No se ha podido leer el archivo."));
+    fr.readAsDataURL(f);
+  });
+}
+// Reduce la foto a 2000 px de lado largo, en JPEG de calidad alta (pesa menos y sigue siendo nítida)
+async function prepararFoto(f) {
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    if (blob) return { b64: await leerArchivo(blob), mime: "image/jpeg" };
+  } catch {}
+  return { b64: await leerArchivo(f), mime: f.type || "image/jpeg" };
+}
+
+function pasoFotos(n) {
+  const s = paso(n, "Tus fotos para la estatua");
+  const nota = el("p", { class: "aviso" });
+  const inFotos = el("input", { type: "file", accept: "image/*", multiple: "", id: "fotos-in" });
+  const inVideo = el("input", { type: "file", accept: "video/*", id: "video-in" });
+  const mandarFotos = el("button", { class: "boton", type: "button", text: "Enviar fotos" });
+  const mandarVideo = el("button", { class: "boton suave", type: "button", text: "Enviar vídeo" });
+  const lista = (...t) => el("ul", {}, ...t.map(x => el("li", { text: x })));
+  s.append(
+    el("p", { text: "Con estas fotos haremos tu estatua en 3D para que se parezca a ti de verdad. Cuanto mejores sean, mejor te saldrá. Léelo con calma antes de hacerlas." }),
+    el("h3", { text: "La cámara" }),
+    lista(
+      "Usa la cámara de ATRÁS del móvil, no la de selfie.",
+      "Zoom en 2x si tu móvil lo tiene: es el que mejor trata las caras. Si no, déjalo en 1x (la normal).",
+      "NUNCA el 0,5x (gran angular): estira y deforma la cara. Tampoco modo retrato, belleza ni filtros.",
+      "Que te las haga otra persona, con el móvil a la altura de tus ojos y sin inclinarlo."
+    ),
+    el("h3", { text: "La distancia" }),
+    lista(
+      "Con zoom 2x: a unos 1,5 metros (dos pasos largos).",
+      "Con zoom 1x: a unos 1 metro.",
+      "Se tiene que ver la cabeza y los hombros, y la cara tiene que ocupar buena parte de la foto."
+    ),
+    el("h3", { text: "La luz y tú" }),
+    lista(
+      "Luz de día, cerca de una ventana, sin flash y sin que te dé el sol fuerte en la cara.",
+      "Sin gafas de sol ni gorra. Con el pelo como lo llevas normalmente.",
+      "Fondo liso si puedes (una pared)."
+    ),
+    el("h3", { text: "Las fotos que hacen falta (una de cada)" }),
+    lista(
+      "1. De frente, serio, mirando a la cámara.",
+      "2. De frente, sonriendo.",
+      "3. De perfil, lado izquierdo (mirando hacia la izquierda).",
+      "4. De perfil, lado derecho.",
+      "5. De tres cuartos (medio de lado) hacia la izquierda.",
+      "6. De tres cuartos hacia la derecha."
+    ),
+    el("p", { class: "pista", text: "Si quieres mandar más, mejor: de frente con otra expresión, o con la cabeza un poco levantada." }),
+    el("label", { for: "fotos-in", text: "Elige tus fotos (puedes marcar varias a la vez):" }),
+    inFotos, mandarFotos,
+    el("h3", { text: "Un vídeo corto (opcional, pero ayuda mucho)" }),
+    lista(
+      "De 10 a 15 segundos, misma cámara, misma distancia y misma luz que las fotos.",
+      "Mira a la cámara y gira la cabeza MUY despacio: izquierda, de frente, derecha, y vuelve al centro. Sin hablar.",
+      "Si el vídeo pesa más de 18 MB no se podrá subir desde aquí: mándaselo a Adam por WhatsApp."
+    ),
+    inVideo, mandarVideo, nota
+  );
+  const marcar = () => {
+    const f = estado.fotos || 0, v = estado.videos || 0;
+    s.est.textContent = (f || v) ? (f + (f === 1 ? " foto" : " fotos") + (v ? " + " + v + " vídeo" : "")) : "";
+  };
+  marcar();
+  mandarFotos.addEventListener("click", async () => {
+    const archivos = [...inFotos.files];
+    if (!archivos.length) { aviso(nota, "Elige primero una o varias fotos.", "mal"); return; }
+    mandarFotos.disabled = true;
+    let ok = 0;
+    try {
+      for (const f of archivos) {
+        aviso(nota, "Enviando foto " + (ok + 1) + " de " + archivos.length + "… no cierres la página.");
+        const p = await prepararFoto(f);
+        estado = await enviar({ tipo: "foto", archivo: p.b64, mime: p.mime, titulo: f.name });
+        ok++;
+      }
+      inFotos.value = "";
+      aviso(nota, ok === 1 ? "Foto enviada. ¡Gracias!" : ok + " fotos enviadas. ¡Gracias!", "ok");
+    } catch (e) { aviso(nota, (ok ? ok + " enviadas. " : "") + e.message, "mal"); }
+    marcar(); refrescar();
+    mandarFotos.disabled = false;
+  });
+  mandarVideo.addEventListener("click", async () => {
+    const f = inVideo.files[0];
+    if (!f) { aviso(nota, "Elige primero el vídeo.", "mal"); return; }
+    if (f.size > 18 * 1024 * 1024) { aviso(nota, "Pesa " + Math.round(f.size / 1048576) + " MB: es demasiado para subirlo aquí. Mándaselo a Adam por WhatsApp.", "mal"); return; }
+    mandarVideo.disabled = true;
+    aviso(nota, "Enviando vídeo… puede tardar un minuto, no cierres la página.");
+    try {
+      estado = await enviar({ tipo: "video", archivo: await leerArchivo(f), mime: f.type || "video/mp4", titulo: f.name });
+      inVideo.value = "";
+      aviso(nota, "Vídeo enviado. ¡Gracias!", "ok");
+      marcar(); refrescar();
+    } catch (e) { aviso(nota, e.message, "mal"); }
+    mandarVideo.disabled = false;
+  });
+  return s;
+}
+
 /* ---------- De quién va la anécdota ---------- */
 function contadas() {
   // Lo que dice Google manda; lo guardado en este móvil sirve de respaldo
@@ -1055,6 +1174,7 @@ function pintar() {
       ejemploTexto: "La frase tal cual", boton: "Enviar frase",
       contador: "frases", gracias: "Frase guardada. Manda todas las que quieras.",
     }),
+    estado.heroe === "Riki" ? pasoFotos(5) : null,
     el("p", { class: "cierre", text: "Puedes cerrar la página cuando quieras: lo enviado ya está guardado. Para cambiar o borrar algo, díselo a Adam." })
   ].filter(Boolean));
   refrescar();
