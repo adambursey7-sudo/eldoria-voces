@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eldoria, el videojuego</title>
+<meta name="description" content="Un mundo parado en ámbar y un grupo de amigos que lo despierta.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1B1206">
+<meta property="og:title" content="Eldoria, el videojuego">
+<meta property="og:description" content="Un mundo parado en ámbar y un grupo de amigos que lo despierta.">
+<meta property="og:image" content="https://adambursey7-sudo.github.io/eldoria-voces/conoce/img/compartir.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mar: #0B1B22; --agua: #1C4650; --espuma: #E9F0EC; --niebla: #A9C0C0;
+    --ambar: #F0A92E; --resina: #2A1804;
+    --titulo: "Cinzel", Georgia, serif; --texto: "Alegreya Sans", "Segoe UI", sans-serif;
+    --lado: max(1.25rem, calc((100vw - 68rem) / 2));
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--mar); color: var(--espuma); font: 400 1.19rem/1.55 var(--texto); }
+  img, video { display: block; width: 100%; }
+  h1, h2, h3, p, figure { margin: 0; }
+  h2 { font: 500 clamp(1.7rem, 6vw, 2.7rem)/1.15 var(--titulo); text-wrap: balance; max-width: 20ch; }
+  p { max-width: 58ch; }
+  :focus-visible { outline: 3px solid var(--ambar); outline-offset: 3px; }
+
+  /* Portada: el pueblo en ámbar se suelta arrastrando */
+  .portada { --x: 100%; position: relative; height: 100svh; min-height: 34rem; max-height: 62rem; overflow: hidden; isolation: isolate; }
+  .portada > img { position: absolute; inset: 0; height: 100%; object-fit: cover; object-position: 42% 50%; }
+  .portada .preso { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+  .portada .filo { position: absolute; inset: 0 auto 0 var(--x); width: 3px; margin-left: -1.5px; -webkit-mask: linear-gradient(#000 60%, transparent 74%) 50%/200vw 100%; mask: linear-gradient(#000 60%, transparent 74%) 50%/200vw 100%; mask-clip: no-clip; background: #FFE2A0; box-shadow: 0 0 18px 4px rgba(240,169,46,.75); }
+  .portada .filo::after { content: ""; position: absolute; top: 52%; left: 50%; width: 3.4rem; height: 3.4rem; translate: -50% -50%; border-radius: 50%; border: 3px solid #FFE2A0;
+    background: var(--ambar) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232A1804' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/58% no-repeat; }
+  .portada input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .portada:has(input:focus-visible) .filo::after { outline: 3px solid #fff; outline-offset: 4px; }
+  .portada .velo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(11,20,20,.72) 0, rgba(11,20,20,0) 34%, rgba(11,20,20,0) 56%, rgba(11,27,34,.93) 88%, var(--mar) 100%); }
+  .portada .logo { position: absolute; top: max(1.4rem, env(safe-area-inset-top)); left: var(--lado); width: clamp(7.5rem, 26vw, 11rem); pointer-events: none; }
+  .portada .rotulo { position: absolute; left: var(--lado); right: var(--lado); bottom: 1.6rem; pointer-events: none; display: grid; gap: .7rem; }
+  h1 { font: 700 clamp(1.95rem, 7.6vw, 4rem)/1.08 var(--titulo); max-width: 17ch; text-wrap: balance; }
+
+  section { padding: clamp(3.2rem, 9vw, 6rem) var(--lado); display: grid; gap: 1.3rem; }
+  .nota { color: var(--niebla); font-size: 1.05rem; }
+
+  /* Personajes */
+  .gente { padding-inline: 0; }
+  .gente > :not(.fila) { margin-inline: var(--lado); }
+  .fila { display: flex; gap: .7rem; overflow-x: auto; scroll-snap-type: x proximity; padding: .4rem var(--lado) 1rem; margin: 0; list-style: none; scrollbar-color: var(--agua) transparent; }
+  .fila li { flex: 0 0 clamp(9.5rem, 44vw, 13rem); scroll-snap-align: center; display: grid; gap: .45rem; font-weight: 500; }
+  .fila img, .fila .hueco { aspect-ratio: 2/3; object-fit: cover; object-position: 50% 15%; border-radius: 6px; }
+  .fila .hueco { display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #FFD37A, var(--ambar) 45%, #8A4B08 100%); color: var(--resina); }
+  .fila .hueco svg { width: 58%; }
+
+  /* Lo que hay: láminas grandes, alternando */
+  .laminas { display: grid; gap: clamp(2.4rem, 6vw, 4.5rem); margin-top: 1rem; }
+  .laminas figure { display: grid; gap: .9rem; align-items: center; }
+  .laminas img, .laminas video { border-radius: 6px; }
+  .laminas h3, .rumbo h3 { font: 700 1.35rem/1.2 var(--texto); }
+  .laminas figcaption { display: grid; gap: .3rem; }
+  @media (min-width: 52rem) {
+    .laminas figure { grid-template-columns: 1.7fr 1fr; gap: 2.4rem; }
+    .laminas figure:nth-child(even) { grid-template-columns: 1fr 1.7fr; }
+    .laminas figure:nth-child(even) > :first-child { order: 2; }
+  }
+
+  /* A dónde va */
+  .rumbo { background: var(--resina); color: #FBEBCB; }
+  .rumbo .nota { color: #D9B97C; }
+  .rumbo figure { display: grid; gap: .6rem; align-content: start; }
+  .rumbo img { border-radius: 6px; }
+  .cambio { display: grid; gap: 1rem; margin-top: .6rem; }
+  .pueblos { display: grid; gap: 1.8rem; margin-top: 1.4rem; }
+  @media (min-width: 52rem) { .cambio { grid-template-columns: 1fr 1fr; } .pueblos { grid-template-columns: repeat(3, 1fr); } }
+  .rumbo ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .5rem; max-width: 58ch; }
+  .rumbo li::marker { color: var(--ambar); }
+
+  /* Tu parte */
+  dl { margin: .4rem 0 0; display: grid; gap: 1.5rem; }
+  dt { font: 700 1.3rem/1.25 var(--texto); color: var(--ambar); }
+  dd { margin: .25rem 0 0; max-width: 58ch; }
+  @media (min-width: 52rem) { dl { grid-template-columns: 1fr 1fr; gap: 2rem 3rem; } }
+
+  .final { background: var(--ambar); color: var(--resina); padding-bottom: max(4rem, env(safe-area-inset-bottom)); }
+  .boton { justify-self: start; background: var(--resina); color: #FFE7B8; font: 700 1.25rem/1 var(--texto); text-decoration: none; padding: 1.1rem 1.6rem; border-radius: 6px; }
+  .final :focus-visible { outline-color: var(--resina); }
+</style>
+</head>
+<body>
+<main>
+  <div class="portada" id="portada">
+    <img src="img/varnel.jpg" alt="Un pueblo de casas agarradas a árboles enormes, junto a un río, despierto.">
+    <img class="preso" src="img/varnel-ambar.jpg" alt="El mismo pueblo, quieto dentro del ámbar.">
+    <div class="velo"></div>
+    <div class="filo"></div>
+    <input id="tira" type="range" min="0" max="100" step="0.5" value="100" aria-label="Soltar el pueblo del ámbar">
+    <img class="logo" style="inset:auto;top:max(1.4rem,env(safe-area-inset-top));left:var(--lado);height:auto" src="../media/logo.png" alt="Eldoria">
+    <div class="rotulo">
+      <h1>Un mundo parado en ámbar. Mis amigos lo despiertan</h1>
+      <p id="pista">Arrastra la línea para soltar el pueblo.</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>De qué va</h2>
+    <p>Hace diez mil años, Eldoria se paró. Pueblos enteros se quedaron encerrados en ámbar, con la gente a mitad de un gesto: uno removiendo la olla, otra corriendo, un bloque de piedra cayendo.</p>
+    <p>Un barco llega a la costa con un grupo de amigos a bordo. Les toca bajar a tierra, averiguar qué pasó y despertar los pueblos uno a uno.</p>
+    <p>Es un videojuego en 3D para jugar en casa. Llevas a uno de los amigos: exploras, hablas, peleas y levantas un puerto en ruinas.</p>
+    <p class="nota">Empezó siendo una partida de rol con dados, alrededor de una mesa. Lo estoy haciendo yo, Adam, con mucha ayuda de la inteligencia artificial.</p>
+  </section>
+
+  <section class="gente">
+    <h2>Los personajes son gente de verdad</h2>
+    <p>Cada uno sale de un amigo: su cara, su forma de hablar y cosas que nos han pasado.</p>
+    <ul class="fila" tabindex="0" aria-label="Personajes de Eldoria">
+      <li><img loading="lazy" src="../media/heroes/pinkward.jpg" alt="">Pinkward</li>
+      <li><img loading="lazy" src="../media/heroes/kael.jpg" alt="">Kael</li>
+      <li><img loading="lazy" src="../media/heroes/voltron.jpg" alt="">Voltron</li>
+      <li><img loading="lazy" src="../media/heroes/jorge.jpg" alt="">Jorge</li>
+      <li><img loading="lazy" src="../media/heroes/miguelito.jpg" alt="">Miguelito</li>
+      <li><img loading="lazy" src="../media/heroes/wong.jpg" alt="">Wong</li>
+      <li><img loading="lazy" src="../media/heroes/mixtape.jpg" alt="">Mixtape</li>
+      <li><img loading="lazy" src="../media/heroes/checa.jpg" alt="">El Checa</li>
+      <li><img loading="lazy" src="../media/heroes/rull.jpg" alt="">Rull</li>
+      <li><img loading="lazy" src="../media/heroes/kylyno.jpg" alt="">Kylyno</li>
+      <li><span class="hueco"><svg viewBox="0 0 60 80" aria-hidden="true" fill="currentColor"><circle cx="30" cy="20" r="15"/><path d="M2 80c0-26 10-38 28-38s28 12 28 38z"/></svg></span>Tú, si quieres</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Lo que ya existe</h2>
+    <p>Son capturas del juego tal como está hoy. Sigue en obras, y algunas partes aún se prueban por separado.</p>
+    <div class="laminas">
+      <figure><img loading="lazy" src="img/playa.jpg" alt="Un personaje mira la playa desde un alto, con el barco al fondo."><figcaption><h3>La llegada</h3><p>El principio se juega entero: el barco, la playa donde encalla y lo que hay detrás de las rocas.</p></figcaption></figure>
+      <figure><video id="pelea" src="img/pelea.mp4" muted loop playsinline preload="metadata" poster="img/pelea.jpg" controls aria-label="Vídeo sin sonido de varias peleas en la playa"></video><figcaption><h3>Las peleas</h3><p>Cada personaje pega a su manera. Aquí, Wong levanta columnas de roca y Kael suelta una descarga que salta de uno a otro.</p></figcaption></figure>
+      <figure><img loading="lazy" src="img/ondrel-hoy.jpg" alt="La calle principal de Ondrel, con vecinos paseando."><figcaption><h3>Ondrel, el primer pueblo</h3><p>Se recorre entero, con vecinos por la calle, de día y de noche.</p></figcaption></figure>
+      <figure><img loading="lazy" src="img/casa.jpg" alt="El patio de una casa de piedra, con huerto y un yunque."><figcaption><h3>Tu casa</h3><p>Empieza en ruinas. La arreglas con lo que recoges y colocas los muebles donde quieras.</p></figcaption></figure>
+      <figure><img loading="lazy" src="img/rensul.jpg" alt="Un pueblo minero de noche al pie de una montaña de cristal azul."><figcaption><h3>Rensul, el pueblo minero</h3><p>Vive a los pies de una montaña azul y trabaja por turnos. Tiene 25 vecinos con cara y cuerpo propios, y se puede entrar en la mina.</p></figcaption></figure>
+    </div>
+    <p>Y ya se oye. Hay más de 600 frases habladas, y más de 300 son de Pinkward, hechas con la voz de su amigo.</p>
+  </section>
+
+  <section class="rumbo">
+    <h2>A dónde queremos llegar</h2>
+    <p>Así está Ondrel hoy dentro del juego, y así es el dibujo de cómo queremos que acabe.</p>
+    <div class="cambio">
+      <figure><img loading="lazy" src="img/ondrel-hoy.jpg" alt="Ondrel en el juego, hoy."><figcaption class="nota">Hoy, en el juego</figcaption></figure>
+      <figure><img loading="lazy" src="img/ondrel-plaza.jpg" alt="Dibujo de la plaza de Ondrel con su reloj de agua, puestos y el faro."><figcaption class="nota">La meta, en dibujo</figcaption></figure>
+    </div>
+    <p>La idea es ir despertando los pueblos de alrededor. Cada uno trae algo para reconstruir el puerto y volver a encender el faro.</p>
+    <figure><img loading="lazy" src="img/ondrel-faro.jpg" alt="Dibujo de Ondrel visto desde el aire, con el puerto lleno de barcos y el faro en pie."><figcaption class="nota">Dibujo: Ondrel con el puerto lleno otra vez</figcaption></figure>
+    <div class="pueblos">
+      <figure><img loading="lazy" src="img/hadrun.jpg" alt="Dibujo de un pueblo tallado en una cantera."><figcaption><h3>Hadrun</h3><p>Tallado en una cantera. Pone la piedra.</p></figcaption></figure>
+      <figure><img loading="lazy" src="img/varnel.jpg" alt="Dibujo de un pueblo en los árboles."><figcaption><h3>Varnel</h3><p>El de los árboles, el que soltaste arriba. Pone la madera.</p></figcaption></figure>
+      <figure><img loading="lazy" src="img/ilmera.jpg" alt="Dibujo de un pueblo de casas de vidrio de colores."><figcaption><h3>Ilmera</h3><p>Casas de vidrio y un horno siempre encendido. Pone los espejos del faro.</p></figcaption></figure>
+    </div>
+    <p>Y sobre todo, llenarlo de gente que conocemos, con su cara, su voz y sus historias. No hay fecha: se hace en casa, poco a poco.</p>
+  </section>
+
+  <section>
+    <h2>Cómo sería tu parte</h2>
+    <p>Eliges qué quieres dar. Puedes salir en el juego sin poner tu voz, o contar historias y ya está.</p>
+    <dl>
+      <div><dt>Tu modelo en 3D</dt><dd>Lo hacemos a partir de unas fotos tuyas. Para convertirlas en figura pasan por programas de inteligencia artificial.</dd></div>
+      <div><dt>Tu voz</dt><dd>Lees un texto corto una vez, unos cinco minutos. Con eso, tu personaje puede decir sus frases del juego y no tienes que grabar cada escena.</dd></div>
+      <div><dt>Dónde se guarda</dt><dd>Tu grabación se queda en mi ordenador y en mi Drive privado. Solo sale de ahí para una cosa: ElevenLabs, el programa que crea las frases concretas de tu personaje.</dd></div>
+      <div><dt>Si cambias de idea</dt><dd>Me lo dices y borro la grabación y la voz. Tu voz no se usa para nada que no sea Eldoria.</dd></div>
+    </dl>
+  </section>
+
+  <section class="final">
+    <h2>¿Te vienes a Eldoria?</h2>
+    <p id="final-texto">Entra con el PIN que te mandé. Puedes hacerlo por partes y volver otro día.</p>
+    <a class="boton" id="entrar" href="../">Quiero salir en el juego</a>
+  </section>
+</main>
+<script>
+  const portada = document.getElementById("portada"), tira = document.getElementById("tira"), pista = document.getElementById("pista");
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let tocado = false;
+  const pon = v => { tira.value = v; portada.style.setProperty("--x", v + "%"); };
+  tira.addEventListener("input", () => {
+    tocado = true; portada.style.setProperty("--x", tira.value + "%");
+    pista.textContent = tira.value < 8 ? "Despierto. Diez mil años después." : "Arrastra la línea para soltar el pueblo.";
+  });
+  // Al abrir, el ámbar cede un poco para que se vea que se puede mover
+  if (quieto) pon(62);
+  else {
+    const t0 = performance.now() + 700;
+    (function paso(t) {
+      if (tocado) return;
+      const k = Math.min(1, Math.max(0, (t - t0) / 1800));
+      pon(100 - 38 * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(paso);
+    })(performance.now());
+  }
+  // La pelea solo se mueve cuando se ve
+  const v = document.getElementById("pelea");
+  if (!quieto) new IntersectionObserver(([e]) => { e.isIntersecting ? v.play().catch(() => {}) : v.pause(); }, { threshold: .4 }).observe(v);
+  // El código personal pasa a la página de las voces
+  const c = new URLSearchParams(location.search).get("c") || "";
+  if (/^[0-9a-f]{20}$/.test(c)) document.getElementById("entrar").href = "../?c=" + c;
+  else {
+    document.getElementById("entrar").remove();
+    document.getElementById("final-texto").textContent = "Pídele a Adam tu enlace personal y entras cuando quieras.";
+  }
+</script>
+</body>
+</html>
