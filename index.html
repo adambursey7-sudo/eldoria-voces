@@ -789,7 +789,7 @@ function pasoLista(n, titulo, tipo, cfg) {
   return s;
 }
 
-/* ---------- Fotos y vídeo para el avatar 3D (solo para quien lo necesita, hoy Riki) ---------- */
+/* ---------- Fotos y vídeo para el avatar 3D (todos los amigos; los invitados no) ---------- */
 function leerArchivo(f) {
   return new Promise((ok, mal) => {
     const fr = new FileReader();
@@ -813,7 +813,8 @@ async function prepararFoto(f) {
 }
 
 function pasoFotos(n) {
-  const s = paso(n, "Tus fotos para la estatua");
+  const cosa = estado.heroe === "Riki" ? "estatua" : "personaje";
+  const s = paso(n, "Tus fotos para " + (cosa === "estatua" ? "la estatua" : "tu personaje"));
   const nota = el("p", { class: "aviso" });
   const inFotos = el("input", { type: "file", accept: "image/*", multiple: "", id: "fotos-in" });
   const inVideo = el("input", { type: "file", accept: "video/*", id: "video-in" });
@@ -821,7 +822,7 @@ function pasoFotos(n) {
   const mandarVideo = el("button", { class: "boton suave", type: "button", text: "Enviar vídeo" });
   const lista = (...t) => el("ul", {}, ...t.map(x => el("li", { text: x })));
   s.append(
-    el("p", { text: "Con estas fotos haremos tu estatua en 3D para que se parezca a ti de verdad. Cuanto mejores sean, mejor te saldrá. Léelo con calma antes de hacerlas." }),
+    el("p", { text: "Con estas fotos haremos tu " + cosa + " en 3D para que se parezca a ti de verdad. Cuanto mejores sean, mejor te saldrá. Léelo con calma antes de hacerlas." }),
     el("h3", { text: "La cámara" }),
     lista(
       "Usa la cámara de ATRÁS del móvil, no la de selfie.",
@@ -1174,7 +1175,7 @@ function pintar() {
       ejemploTexto: "La frase tal cual", boton: "Enviar frase",
       contador: "frases", gracias: "Frase guardada. Manda todas las que quieras.",
     }),
-    estado.heroe === "Riki" ? pasoFotos(5) : null,
+    pasoFotos(5),
     el("p", { class: "cierre", text: "Puedes cerrar la página cuando quieras: lo enviado ya está guardado. Para cambiar o borrar algo, díselo a Adam." })
   ].filter(Boolean));
   refrescar();
